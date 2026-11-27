@@ -12,13 +12,13 @@ import { cssVars } from "../themes/cssVars";
 
 export default function DashboardPage() {
     const [user] = useAtom(loggedInUserAtom);
-    const { data, isLoading, isError } = useDashboard();
+    const { data, isLoading } = useDashboard();
 
     if (isLoading) {
         return <LoadingState />;
     }
 
-    if (isError || !data) {
+    if (!data) {
         return <EmptyState icon="home" title="Error loading dashboard" description="Try refreshing the page" />;
     }
 

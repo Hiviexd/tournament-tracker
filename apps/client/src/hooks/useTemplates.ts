@@ -6,7 +6,7 @@ export function useTemplates(isCommittee: boolean) {
     return useQuery({
         queryKey: ["templates"],
         queryFn: () =>
-            utils.apiCall<ITemplate[]>({
+            utils.apiQuery<ITemplate[]>({
                 method: "get",
                 url: "/api/templates",
             }),

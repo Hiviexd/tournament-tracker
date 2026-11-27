@@ -7,7 +7,7 @@ export function useVotings(params?: VotingQueryParams) {
     return useQuery({
         queryKey: ["votings", params],
         queryFn: () =>
-            utils.apiCall<{
+            utils.apiQuery<{
                 votings: IVoting[];
                 total: number;
                 page: number;
@@ -24,7 +24,7 @@ export function useVoting(votingId: string) {
     return useQuery({
         queryKey: ["voting", votingId],
         queryFn: () =>
-            utils.apiCall<IVoting>({
+            utils.apiQuery<IVoting>({
                 method: "get",
                 url: `/api/votes/${votingId}`,
             }),

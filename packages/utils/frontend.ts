@@ -307,39 +307,70 @@ export type ApiCallParams = {
     responseType?: string;
 };
 
+async function request({ method, url, data, params, headers, responseType }: ApiCallParams): Promise<any> {
+    const config: any = { headers };
+
+    if (params) config.params = params;
+    if (responseType) config.responseType = responseType;
+
+    let response: any;
+
+    if (method === "get" || method === "delete") {
+        response = await axios[method](url, config);
+    } else {
+        response = await axios[method](url, data, config);
+    }
+
+    return responseType ? response : response.data;
+}
+
 /**
- * API call handler
+ * API call handler. Never throws: failures are returned as `{ error, status, message }` (use `apiQuery` in queryFns).
  * @example
  *   const result = await apiCall<IVoting[]>({ method: "get", url: "/api/votes" });
  *   // result is IVoting[] | ApiResponse<IVoting[]>
  */
-export const apiCall = async <T = any>({
-    method,
-    url,
-    data,
-    params,
-    headers,
-    responseType,
-}: ApiCallParams): Promise<T | ApiResponse<T> | any> => {
+export const apiCall = async <T = any>(params: ApiCallParams): Promise<T | ApiResponse<T> | any> => {
     try {
-        const config: any = { headers };
-
-        if (params) config.params = params;
-        if (responseType) config.responseType = responseType;
-
-        let response: any;
-
-        if (method === "get" || method === "delete") {
-            response = await axios[method](url, config);
-        } else {
-            response = await axios[method](url, data, config);
-        }
-
-        return responseType ? response : response.data;
+        return await request(params);
     } catch (error: any) {
         return handleApiError(error);
     }
 };
+
+export class ApiError extends Error {
+    readonly status: number;
+    readonly details?: string;
+
+    constructor({ error, status, message }: { error: string; status: number; message?: string }) {
+        super(error);
+        this.name = "ApiError";
+        this.status = status;
+        this.details = message;
+    }
+}
+
+export function isApiError(error: Error | null): error is ApiError {
+    return error instanceof ApiError;
+}
+
+/** Like `apiCall`, but throws an `ApiError` so React Query keeps the last good data and retries */
+export const apiQuery = async <T = any>(params: ApiCallParams): Promise<T | any> => {
+    try {
+        return await request(params);
+    } catch (error: any) {
+        throw new ApiError(handleApiError(error));
+    }
+};
+
+const MAX_QUERY_RETRIES = 3;
+
+/** Retry transient failures (network, 5xx, 408, 429), not other 4xx */
+export function shouldRetryQuery(failureCount: number, error: Error): boolean {
+    if (failureCount >= MAX_QUERY_RETRIES) return false;
+    if (!isApiError(error)) return true;
+    return error.status >= 500 || error.status === 408 || error.status === 429;
+}
 
 /**
  * Check if a link is an external link

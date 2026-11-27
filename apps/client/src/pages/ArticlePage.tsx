@@ -27,6 +27,7 @@ import { useDocumentTitle } from "@mantine/hooks";
 import DateBadge from "../components/common/badges/DateBadge";
 import UserLink from "../components/common/UserLink";
 import { useConfirmModal } from "../hooks/useModals";
+import { isApiError } from "@tc/utils/client";
 
 const PREDEFINED_ARTICLE_SLUGS = {
     "/resources/official": "official-resources",
@@ -99,7 +100,8 @@ export default function ArticlePage() {
 
     const articleSlug = PREDEFINED_ARTICLE_SLUGS[location.pathname] || slug;
 
-    const { data: article, isLoading, isError } = useArticle(articleSlug!);
+    const { data: article, isLoading, error } = useArticle(articleSlug!);
+    const loadFailed = !article && !!error && !(isApiError(error) && error.status === 404);
     const { mutate: editArticle, isPending: isEditing } = useEditArticle(articleSlug!);
     const deleteArticleMutation = useDeleteArticle(articleSlug!);
     const confirmModal = useConfirmModal();
@@ -125,12 +127,12 @@ export default function ArticlePage() {
         return <ArticleLoadingState />;
     }
 
-    if (isError || !article || article.error) {
+    if (!article || article.error) {
         return (
             <EmptyState
                 icon="file-alt"
-                title={isError ? "Error loading article" : "Article not found"}
-                description={isError ? "Try refreshing the page" : "The article you're looking for doesn't exist"}
+                title={loadFailed ? "Error loading article" : "Article not found"}
+                description={loadFailed ? "Try refreshing the page" : "The article you're looking for doesn't exist"}
             />
         );
     }

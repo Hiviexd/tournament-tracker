@@ -11,7 +11,7 @@ export function useSession() {
     return useQuery({
         queryKey: ["session"],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: "/api/dev/session",
             }),
@@ -44,7 +44,7 @@ export function useNotificationQueueStats() {
         refetchInterval: 3_000,
         refetchIntervalInBackground: true,
         queryFn: () =>
-            utils.apiCall<INotificationStatsResponse>({
+            utils.apiQuery<INotificationStatsResponse>({
                 method: "get",
                 url: "/api/dev/notifications/stats",
             }),
@@ -78,7 +78,7 @@ export function useNotificationJobsListing(params: INotificationJobsListQuery, e
         refetchInterval: enabled ? 3_000 : false,
         refetchIntervalInBackground: true,
         queryFn: () =>
-            utils.apiCall<INotificationJobsListResponse>({
+            utils.apiQuery<INotificationJobsListResponse>({
                 method: "get",
                 url: "/api/dev/notifications",
                 params,

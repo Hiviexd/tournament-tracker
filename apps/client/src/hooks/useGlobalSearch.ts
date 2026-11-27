@@ -81,7 +81,7 @@ export function useGlobalSearch(query: string) {
     } = useQuery({
         queryKey: ["globalSearch", query],
         queryFn: () =>
-            utils.apiCall<IGlobalSearchResponse>({
+            utils.apiQuery<IGlobalSearchResponse>({
                 method: "get",
                 url: "/api/search",
                 params: { query },

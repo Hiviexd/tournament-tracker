@@ -22,7 +22,7 @@ interface IProps {
 type ChecklistState = Record<string, boolean>;
 
 export default function TournamentReviewInput({ tournament }: IProps) {
-    const { data: checklists, isLoading, isError } = useReviewChecklists();
+    const { data: checklists, isLoading } = useReviewChecklists();
 
     if (isLoading) {
         return (
@@ -32,7 +32,7 @@ export default function TournamentReviewInput({ tournament }: IProps) {
         );
     }
 
-    if (isError || !isReviewChecklists(checklists)) {
+    if (!isReviewChecklists(checklists)) {
         return (
             <Alert
                 color="danger"

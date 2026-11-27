@@ -16,7 +16,7 @@ export function useWatchlist(params?: { infringementType?: string; page?: number
     return useQuery({
         queryKey: ["watchlist", params],
         queryFn: () =>
-            utils.apiCall<WatchlistResponse>({
+            utils.apiQuery<WatchlistResponse>({
                 method: "get",
                 url: "/api/infringements/watchlist",
                 params: params
@@ -129,7 +129,7 @@ export function useDeletedInfringements(userId: string, enabled: boolean) {
     return useQuery({
         queryKey: ["deletedInfringements", userId],
         queryFn: () =>
-            utils.apiCall<{ infringements: IInfringement[] }>({
+            utils.apiQuery<{ infringements: IInfringement[] }>({
                 method: "get",
                 url: `/api/infringements/user/${userId}/deleted`,
             }),

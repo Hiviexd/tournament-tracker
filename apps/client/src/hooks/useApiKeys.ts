@@ -23,7 +23,7 @@ export function useApiKeyMeta() {
     return useQuery({
         queryKey: ["apiKey", "meta"],
         queryFn: async () => {
-            const res = await utils.apiCall<{ apiKey: IApiKeyMeta | null }>({
+            const res = await utils.apiQuery<{ apiKey: IApiKeyMeta | null }>({
                 method: "get",
                 url: "/api/keys",
             });
@@ -37,7 +37,7 @@ export function useAllApiKeys() {
     return useQuery({
         queryKey: ["apiKey", "all"],
         queryFn: async () => {
-            const res = await utils.apiCall<{ apiKeys: { user: IUser; apiKeys: IApiKey[] }[] }>({
+            const res = await utils.apiQuery<{ apiKeys: { user: IUser; apiKeys: IApiKey[] }[] }>({
                 method: "get",
                 url: "/api/keys/all",
             });

@@ -6,7 +6,7 @@ export function useLogs(params?: LogQueryParams) {
     return useQuery({
         queryKey: ["logs", params],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: "/api/logs",
                 params,

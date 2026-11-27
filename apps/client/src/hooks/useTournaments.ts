@@ -9,7 +9,7 @@ export function useTournaments(params?: any) {
     return useQuery({
         queryKey: ["tournaments", params],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: "/api/tournaments",
                 params,
@@ -21,7 +21,7 @@ export function useTournament(tournamentId: string) {
     return useQuery({
         queryKey: ["tournament", tournamentId],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: `/api/tournaments/${tournamentId}`,
             }),

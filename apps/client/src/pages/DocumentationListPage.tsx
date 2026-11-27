@@ -27,19 +27,20 @@ function DocumentationListLoadingState() {
 
 export default function DocumentationListPage() {
     const { data: articles, isLoading, isError } = useDocumentation();
+    const loadFailed = isError && !articles;
 
     if (isLoading) {
         return <DocumentationListLoadingState />;
     }
 
-    if (isError || !articles || articles.length === 0) {
+    if (!articles || articles.length === 0) {
         return (
             <Container size="lg">
                 <EmptyState
                     icon="book"
-                    title={isError ? "Error loading documentation" : "No documentation found"}
+                    title={loadFailed ? "Error loading documentation" : "No documentation found"}
                     description={
-                        isError ? "Try refreshing the page" : "Documentation articles will appear here once created"
+                        loadFailed ? "Try refreshing the page" : "Documentation articles will appear here once created"
                     }
                 />
             </Container>

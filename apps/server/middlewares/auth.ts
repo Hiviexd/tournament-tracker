@@ -1,6 +1,5 @@
 import User from "../models/userModel";
-import utils from "@tc/utils/server";
-import OsuApiService from "../services/OsuApiService";
+import { refreshSessionTokens } from "../utils/sessionTokenRefresh";
 import { IUser } from "@tc/types/User";
 import { Request, Response, NextFunction } from "express";
 
@@ -10,6 +9,14 @@ function deny(req: Request, res: Response) {
     } else {
         res.redirect("/");
     }
+}
+
+/** Continue only once the session is destroyed, so the response can't race it */
+function endSession(req: Request, then: () => void) {
+    req.session.destroy((error) => {
+        if (error) console.error("Failed to destroy session:", error);
+        then();
+    });
 }
 
 function requireRole(isAllowed: (user: IUser) => boolean) {
@@ -51,19 +58,8 @@ async function isLoggedIn(req: Request, res: Response, next: NextFunction) {
         return deny(req, res);
     }
 
-    // Refresh if less than 2 hours left for some possible edge cases
-    if (new Date() > new Date(req.session.expireDate! - 2 * 3600 * 1000)) {
-        const response = await OsuApiService.refreshToken(req.session.refreshToken!);
-
-        if (!response || OsuApiService.isOsuResponseError(response)) {
-            req.session.destroy((error) => {
-                console.log(error);
-            });
-
-            return res.redirect("/");
-        }
-
-        utils.setSession(req.session, response);
+    if ((await refreshSessionTokens(req.session)) === "rejected") {
+        return endSession(req, () => deny(req, res));
     }
 
     res.locals!.user = user;
@@ -95,19 +91,8 @@ async function optionalAuth(req: Request, res: Response, next: NextFunction) {
         return next();
     }
 
-    // Refresh token if less than 2 hours left
-    if (req.session.expireDate && new Date() > new Date(req.session.expireDate - 2 * 3600 * 1000)) {
-        const response = await OsuApiService.refreshToken(req.session.refreshToken!);
-
-        if (!response || OsuApiService.isOsuResponseError(response)) {
-            req.session.destroy((error) => {
-                console.log(error);
-            });
-
-            return next();
-        }
-
-        utils.setSession(req.session, response);
+    if ((await refreshSessionTokens(req.session)) === "rejected") {
+        return endSession(req, () => next());
     }
 
     res.locals!.user = user;

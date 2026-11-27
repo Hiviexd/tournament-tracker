@@ -5,7 +5,7 @@ export function useRandomQuote() {
     return useQuery({
         queryKey: ["quote"],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: "/api/quotes",
             }),
@@ -19,7 +19,7 @@ export function useAllQuotes() {
     return useQuery({
         queryKey: ["quotes"],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: "/api/quotes/all",
             }),

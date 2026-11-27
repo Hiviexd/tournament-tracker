@@ -6,7 +6,7 @@ export function useResources(params?: ResourceQueryParams) {
     return useQuery({
         queryKey: ["resources", params],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: "/api/resources",
                 params,

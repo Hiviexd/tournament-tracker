@@ -13,7 +13,7 @@ export function useUsers(search: string, limit?: number) {
     return useQuery({
         queryKey: ["users", search, limit],
         queryFn: () =>
-            utils.apiCall<IUser[]>({
+            utils.apiQuery<IUser[]>({
                 method: "get",
                 url: "/api/users",
                 params: { userInput: search, limit },
@@ -97,7 +97,7 @@ export function useCommitteeUsers(options: { enabled?: boolean; includeAlumni?: 
     return useQuery({
         queryKey: ["committeeUsers", options.includeAlumni],
         queryFn: () =>
-            utils.apiCall<IUser[]>({
+            utils.apiQuery<IUser[]>({
                 method: "get",
                 url: "/api/users/getCommittee",
                 params: { includeAlumni: options.includeAlumni },
@@ -110,7 +110,7 @@ export function useUser(id: string | null, options: { enabled?: boolean; retry?:
     return useQuery({
         queryKey: ["user", id],
         queryFn: () =>
-            utils.apiCall<IUser>({
+            utils.apiQuery<IUser>({
                 method: "get",
                 url: `/api/users/${id}`,
             }),
@@ -325,7 +325,7 @@ export function useReviewStats(userId: string, days: number = 180) {
     return useQuery({
         queryKey: ["reviewStats", userId, days],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: `/api/users/${userId}/reviewStats?days=${days}`,
             }),
@@ -369,7 +369,7 @@ export function useRelatedReportsAndVotings(userId: string) {
     return useQuery({
         queryKey: ["relatedReportsAndVotings", userId],
         queryFn: () =>
-            utils.apiCall<{ reports: ITicket[]; votings: IVoting[] }>({
+            utils.apiQuery<{ reports: ITicket[]; votings: IVoting[] }>({
                 method: "get",
                 url: `/api/users/${userId}/relatedReportsAndVotings`,
             }),

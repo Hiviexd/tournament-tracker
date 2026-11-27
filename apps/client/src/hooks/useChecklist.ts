@@ -22,7 +22,7 @@ export function useReviewChecklists() {
     return useQuery({
         queryKey: ["checklist"],
         queryFn: () =>
-            utils.apiCall<IReviewChecklists>({
+            utils.apiQuery<IReviewChecklists>({
                 method: "get",
                 url: "/api/checklist",
             }),

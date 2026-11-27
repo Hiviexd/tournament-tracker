@@ -2,28 +2,26 @@ import { useEffect, useState } from "react";
 import { Routes, Route } from "react-router-dom";
 import { useAtom } from "jotai";
 import { loggedInUserAtom } from "../store/atoms";
-import useLoggedInUser from "../hooks/useLoggedInUser";
+import useLoggedInUser, { isUnauthorized } from "../hooks/useLoggedInUser";
 import routes from "./routes.config";
 import Layout from "./Layout";
 import Loading from "../components/common/Loading";
 import utils from "@tc/utils/client";
 
 export default function AuthRouter() {
-    const { data: user, isLoading } = useLoggedInUser();
+    const { data: user, error, isLoading } = useLoggedInUser();
     const [loggedInUser, setLoggedInUser] = useAtom(loggedInUserAtom);
     const [authChecked, setAuthChecked] = useState(false);
 
-    // Handle initial auth check
+    // A failed refetch keeps the cached user, only a 401 logs out
+    const sessionExpired = isUnauthorized(error);
+
     useEffect(() => {
         if (!isLoading) {
-            if (user && !("error" in user)) {
-                setLoggedInUser(user);
-            } else {
-                setLoggedInUser(null);
-            }
+            setLoggedInUser(user && !sessionExpired ? user : null);
             setAuthChecked(true);
         }
-    }, [user, isLoading, setLoggedInUser]);
+    }, [user, sessionExpired, isLoading, setLoggedInUser]);
 
     // Show loading state until both conditions are met:
     // 1. Initial API call is complete (isLoading === false)

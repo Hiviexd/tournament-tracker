@@ -10,7 +10,7 @@ export function useTickets(params?: TicketQueryParams) {
     return useQuery({
         queryKey: ["tickets", params],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: "/api/tickets",
                 params,
@@ -22,7 +22,7 @@ export function useTicket(ticketId: string) {
     return useQuery({
         queryKey: ["ticket", ticketId],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: `/api/tickets/${ticketId}`,
             }),

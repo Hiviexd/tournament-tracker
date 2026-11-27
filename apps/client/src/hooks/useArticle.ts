@@ -5,7 +5,7 @@ export function useArticle(slug: string) {
     return useQuery({
         queryKey: ["article", slug],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: `/api/articles/${slug}`,
             }),
@@ -16,7 +16,7 @@ export function useDocumentation() {
     return useQuery({
         queryKey: ["documentation"],
         queryFn: () =>
-            utils.apiCall({
+            utils.apiQuery({
                 method: "get",
                 url: "/api/articles/documentation",
             }),

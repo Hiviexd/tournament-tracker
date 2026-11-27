@@ -2,6 +2,7 @@ import { Alert, Card, Divider, Group, Skeleton, Stack, Text } from "@mantine/cor
 import { useAtom } from "jotai";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { IReviewChecklists } from "@tc/types/Checklist";
+import { isApiError } from "@tc/utils/client";
 import { isReviewChecklists, useReviewChecklists } from "../hooks/useChecklist";
 import { loggedInUserAtom } from "../store/atoms";
 import ChecklistEditor from "../components/checklist/ChecklistEditor";
@@ -37,8 +38,9 @@ function ChecklistLoadingState() {
 
 export default function ChecklistPage() {
     const [user] = useAtom(loggedInUserAtom);
-    const { data, isLoading } = useReviewChecklists();
-    const loadFailed = !!data?.error && data.status !== 404;
+    const { data, isLoading, error } = useReviewChecklists();
+    // 404 = no checklist created yet
+    const loadFailed = !data && !!error && !(isApiError(error) && error.status === 404);
 
     return (
         <Stack gap="lg">

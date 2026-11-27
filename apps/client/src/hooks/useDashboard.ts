@@ -5,6 +5,6 @@ import { IDashboardResponse } from "@tc/types/Dashboard";
 export function useDashboard() {
     return useQuery({
         queryKey: ["dashboard"],
-        queryFn: () => utils.apiCall<IDashboardResponse>({ method: "get", url: "/api/dashboard" }),
+        queryFn: () => utils.apiQuery<IDashboardResponse>({ method: "get", url: "/api/dashboard" }),
     });
 }
