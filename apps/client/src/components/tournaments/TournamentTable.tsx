@@ -16,6 +16,7 @@ import { Link } from "react-router-dom";
 import { ITournament, TournamentStatus } from "@tc/types/Tournament";
 import UserLink from "../common/UserLink";
 import GameModeIcon from "../common/GameModeIcon";
+import HostsOverflowPill from "../common/HostsOverflowPill";
 import TournamentStatusBadge from "../common/badges/TournamentStatusBadge";
 import ReviewStatusBadge from "../common/badges/ReviewStatusBadge";
 import { loggedInUserAtom } from "../../store/atoms";
@@ -24,7 +25,7 @@ import TournamentTypeBadge from "../common/badges/TournamentTypeBadge";
 import CopyActionIcon from "../common/buttons/CopyActionIcon";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { TruncatedText } from "../common/TruncatedText";
-import utils, { pickStringUnion } from "@tc/utils/client";
+import { pickStringUnion } from "@tc/utils/client";
 import TournamentStatusSelect from "../common/TournamentStatusSelect";
 
 interface TournamentTableMassEditState {
@@ -217,22 +218,10 @@ export default function TournamentTable({ tournaments, total, currentPage, massE
                                     </Table.Td>
 
                                     <Table.Td>
-                                        {tournament.hosts.length === 1 ? (
+                                        <Group gap={6} align="center" wrap="nowrap">
                                             <UserLink user={tournament.hosts[0]} fw={500} displayActiveInfringement />
-                                        ) : (
-                                            <Group gap={4} align="center">
-                                                <UserLink
-                                                    user={tournament.hosts[0]}
-                                                    fw={500}
-                                                    displayActiveInfringement
-                                                />
-                                                <Tooltip label={utils.formatHostsList(tournament.hosts)}>
-                                                    <Text size="xs" c="dimmed" style={{ lineHeight: "normal" }}>
-                                                        +{tournament.hosts.length - 1}
-                                                    </Text>
-                                                </Tooltip>
-                                            </Group>
-                                        )}
+                                            <HostsOverflowPill hosts={tournament.hosts} />
+                                        </Group>
                                     </Table.Td>
 
                                     <Table.Td>
