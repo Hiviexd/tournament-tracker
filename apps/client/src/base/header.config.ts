@@ -27,6 +27,7 @@ export function getActiveLink(links: IRoute[] | undefined, pathname: string): IR
 
 /** Whether a top-level header route should be highlighted for `pathname`. */
 export function isRouteActive(route: IRoute, pathname: string): boolean {
+    if (route.link === "/") return false;
     return isPathUnder(pathname, route.link) || !!getActiveLink(route.links, pathname);
 }
 
