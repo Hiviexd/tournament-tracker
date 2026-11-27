@@ -100,6 +100,10 @@ export default function TournamentTable({ tournaments, total, currentPage, massE
         return tournament.status === "reviewOngoing" && !tournament.assignedReviewers?.length;
     };
 
+    const isMainReviewer = (tournament: ITournament) => {
+        return !!user && tournament.type === "contest" && tournament.mainReviewer?._id === user._id;
+    };
+
     return (
         <Card shadow="sm" p="lg" className={`tournament-table-card ${isMassEditMode ? "mass-edit-active" : ""}`}>
             <Collapse expanded={isMassEditMode} transitionDuration={220} transitionTimingFunction="ease">
@@ -253,6 +257,13 @@ export default function TournamentTable({ tournaments, total, currentPage, massE
                                                 </Tooltip>
                                             )}
                                             <ReviewStatusBadge tournament={tournament} user={user} />
+                                            {isMainReviewer(tournament) && (
+                                                <Tooltip label="You're the main reviewer">
+                                                    <Badge color="primary" variant="light">
+                                                        <FontAwesomeIcon icon="user-tie" />
+                                                    </Badge>
+                                                </Tooltip>
+                                            )}
                                         </Group>
                                     </Table.Td>
 

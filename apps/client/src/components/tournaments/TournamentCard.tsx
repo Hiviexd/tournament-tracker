@@ -1,4 +1,5 @@
-import { Card, Group, Stack, Title, Badge, Loader } from "@mantine/core";
+import { Card, Group, Stack, Title, Badge, Loader, Tooltip } from "@mantine/core";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Link } from "react-router-dom";
 import { ITournament } from "@tc/types/Tournament";
 import UserDisplay from "../common/UserDisplay";
@@ -19,6 +20,7 @@ interface IProps {
 export default function TournamentCard({ tournament }: IProps) {
     const [user] = useAtom(loggedInUserAtom);
     const { loading, error } = useImageLoad(tournament.bannerUrl);
+    const isMainReviewer = !!user && tournament.type === "contest" && tournament.mainReviewer?._id === user._id;
 
     // Use fallback image if there's an error or no banner URL
     const bannerImageUrl = error || !tournament.bannerUrl ? "/assets/default-banner.jpg" : tournament.bannerUrl;
@@ -60,9 +62,18 @@ export default function TournamentCard({ tournament }: IProps) {
                     <Title order={4} style={{ wordBreak: "break-word", flex: 1 }}>
                         {tournament.name}
                     </Title>
-                    <Badge color={tournament.isActive ? "success" : "gray"} variant="light" style={{ flexShrink: 0 }}>
-                        {tournament.isActive ? "Active" : "Archived"}
-                    </Badge>
+                    <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+                        {isMainReviewer && (
+                            <Tooltip label="You're the main reviewer">
+                                <Badge color="primary" variant="light">
+                                    <FontAwesomeIcon icon="user-tie" />
+                                </Badge>
+                            </Tooltip>
+                        )}
+                        <Badge color={tournament.isActive ? "success" : "gray"} variant="light">
+                            {tournament.isActive ? "Active" : "Archived"}
+                        </Badge>
+                    </Group>
                 </Group>
 
                 {tournament.hosts.length === 1 ? (
