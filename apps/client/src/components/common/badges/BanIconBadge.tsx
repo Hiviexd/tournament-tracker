@@ -7,11 +7,14 @@ interface IPropTypes extends BadgeProps {
     osuId: number;
 }
 
+/** Short description of an active infringement, e.g. "Indefinite ban" */
+export function getInfringementLabel(infringement: IInfringement): string {
+    return `${infringement.isIndefinite ? "Indefinite" : "Active"} ${infringement.typeString}`;
+}
+
 export default function BanIconBadge({ infringement, osuId, ...props }: IPropTypes) {
     return (
-        <Tooltip
-            label={`${infringement.isIndefinite ? "Indefinite" : "Active"} ${infringement.typeString}`}
-            zIndex={1000}>
+        <Tooltip label={getInfringementLabel(infringement)} zIndex={1000}>
             <Badge
                 component="a"
                 href={`/watchlist?user=${osuId}`}

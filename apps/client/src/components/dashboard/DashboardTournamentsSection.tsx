@@ -1,4 +1,4 @@
-import { Stack, Title, Group, Text, SimpleGrid, Badge, Collapse, Tooltip } from "@mantine/core";
+import { Stack, Title, Group, Text, Badge, Collapse, Tooltip } from "@mantine/core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import ExpandButton from "../common/buttons/ExpandButton";
 import TournamentCard from "../tournaments/TournamentCard";
@@ -94,11 +94,11 @@ export default function DashboardTournamentsSection({ tournaments, inactiveRevie
                                 </Badge>
                             </Group>
                             {tournamentsNeedingReview.length > 0 ? (
-                                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                                <Stack gap="sm">
                                     {tournamentsNeedingReview.map((tournament) => (
                                         <TournamentCard key={tournament.id} tournament={tournament} />
                                     ))}
-                                </SimpleGrid>
+                                </Stack>
                             ) : (
                                 <Group gap="xs" pl="md">
                                     <FontAwesomeIcon icon="check-double" style={{ opacity: 0.5 }} />
@@ -117,11 +117,11 @@ export default function DashboardTournamentsSection({ tournaments, inactiveRevie
                                 </Badge>
                             </Group>
                             {otherTournaments.length > 0 ? (
-                                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                                <Stack gap="sm">
                                     {otherTournaments.map((tournament) => (
                                         <TournamentCard key={tournament.id} tournament={tournament} />
                                     ))}
-                                </SimpleGrid>
+                                </Stack>
                             ) : (
                                 <Group gap="xs" pl="md">
                                     <FontAwesomeIcon icon="check-double" style={{ opacity: 0.5 }} />
@@ -142,11 +142,11 @@ export default function DashboardTournamentsSection({ tournaments, inactiveRevie
                                         {inactiveReviewerTournaments.length}
                                     </Badge>
                                 </Group>
-                                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                                <Stack gap="sm">
                                     {inactiveReviewerTournaments.map((tournament) => (
                                         <TournamentCard key={tournament.id} tournament={tournament} />
                                     ))}
-                                </SimpleGrid>
+                                </Stack>
                             </Stack>
                         )}
                     </Stack>

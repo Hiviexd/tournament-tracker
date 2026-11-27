@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Stack, Group, Button, Card, Text, Pagination, Skeleton, SimpleGrid, Table, ScrollArea } from "@mantine/core";
+import { Stack, Group, Button, Card, Text, Pagination, Skeleton, Table, ScrollArea } from "@mantine/core";
 import { useDisclosure, useIsFirstRender } from "@mantine/hooks";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -40,35 +40,31 @@ interface FilterValues {
 function LoadingState({ viewMode, user }: { viewMode: "cards" | "table" | "review"; user: IUser | null }) {
     if (viewMode === "cards") {
         return (
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
-                {[1, 2, 3, 4].map((i) => (
+            <Stack gap="sm">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
                     <Card
                         key={i}
                         shadow="sm"
-                        p={0}
+                        px="lg"
+                        py="md"
                         radius="md"
                         className="tournament-card"
                         style={cssVars({ "--banner-url": "none" })}>
-                        <Stack gap="md" p="lg" className="tournament-card-content">
-                            <Group justify="space-between" align="flex-start">
-                                <Stack gap="xs">
-                                    <Skeleton height={24} width={200} /> {/* Title */}
-                                    <Group gap="xs" my="sm">
-                                        <Skeleton circle height={30} width={30} /> {/* Avatar */}
-                                        <Skeleton height={16} width={120} /> {/* Host */}
-                                    </Group>
-                                </Stack>
-                                <Skeleton height={20} width={80} radius="xl" /> {/* Active/Concluded Badge */}
-                            </Group>
-
-                            <Group gap="xs">
-                                <Skeleton height={20} width={100} radius="xl" /> {/* Status Badge */}
-                                <Skeleton height={20} width={80} radius="xl" /> {/* Vote Count Badge */}
-                            </Group>
-                        </Stack>
+                        <Group className="tournament-card-content" justify="space-between" align="center">
+                            <Stack gap={8}>
+                                <Skeleton height={20} width={260} /> {/* Title */}
+                                <Group gap="xs">
+                                    <Skeleton height={18} width={30} /> {/* Type */}
+                                    <Skeleton circle height={18} /> {/* Mode */}
+                                    <Skeleton circle height={22} /> {/* Avatar */}
+                                    <Skeleton height={14} width={120} /> {/* Hosts */}
+                                </Group>
+                            </Stack>
+                            <Skeleton height={20} width={110} radius="xl" /> {/* Status */}
+                        </Group>
                     </Card>
                 ))}
-            </SimpleGrid>
+            </Stack>
         );
     }
 
@@ -303,11 +299,11 @@ export default function TournamentListPage() {
                                 massEdit={massEdit.tableMassEdit}
                             />
                         ) : (
-                            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+                            <Stack gap="sm">
                                 {data.tournaments.map((tournament: ITournament) => (
                                     <TournamentCard key={tournament.id} tournament={tournament} />
                                 ))}
-                            </SimpleGrid>
+                            </Stack>
                         )}
                         {data.pages > 1 && (
                             <Group justify="center">

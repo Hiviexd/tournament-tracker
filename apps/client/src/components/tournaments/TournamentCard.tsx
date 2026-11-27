@@ -1,9 +1,10 @@
-import { Card, Group, Stack, Title, Badge, Loader, Tooltip } from "@mantine/core";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Fragment } from "react";
+import { Avatar, Badge, Card, Group, Loader, Stack, Text, Title, Tooltip } from "@mantine/core";
+import { getInfringementLabel } from "../common/badges/BanIconBadge";
 import { Link } from "react-router-dom";
 import { ITournament } from "@tc/types/Tournament";
-import UserDisplay from "../common/UserDisplay";
 import GameModeIcon from "../common/GameModeIcon";
+import HostsOverflowPill from "../common/HostsOverflowPill";
 import TournamentStatusBadge from "../common/badges/TournamentStatusBadge";
 import ReviewStatusBadge from "../common/badges/ReviewStatusBadge";
 import { loggedInUserAtom } from "../../store/atoms";
@@ -13,6 +14,10 @@ import TournamentTypeBadge from "../common/badges/TournamentTypeBadge";
 import { useImageLoad } from "../../hooks/useImageLoad";
 import { cssVars } from "../../themes/cssVars";
 
+// Hosts named in the row; the rest go into the "+N" pill
+const NAMED_HOSTS = 2;
+const AVATAR_STACK = 3;
+
 interface IProps {
     tournament: ITournament;
 }
@@ -21,6 +26,7 @@ export default function TournamentCard({ tournament }: IProps) {
     const [user] = useAtom(loggedInUserAtom);
     const { loading, error } = useImageLoad(tournament.bannerUrl);
     const isMainReviewer = !!user && tournament.type === "contest" && tournament.mainReviewer?._id === user._id;
+    const showReviewCount = user?.isCommittee && ["reviewOngoing", "changesRequested"].includes(tournament.status);
 
     // Use fallback image if there's an error or no banner URL
     const bannerImageUrl = error || !tournament.bannerUrl ? "/assets/default-banner.jpg" : tournament.bannerUrl;
@@ -28,7 +34,8 @@ export default function TournamentCard({ tournament }: IProps) {
     return (
         <Card
             shadow="sm"
-            p="lg"
+            px="lg"
+            py="md"
             radius="md"
             className="tournament-card"
             component={Link}
@@ -36,62 +43,64 @@ export default function TournamentCard({ tournament }: IProps) {
             data-active={tournament.isActive}
             mod={{ deleted: !!tournament.deletedAt }}
             style={cssVars({
-                "--card-status-color": tournament.isActive
-                    ? "var(--mantine-color-success-6)"
-                    : "var(--mantine-color-danger-6)",
+                "--card-status-color": "var(--mantine-color-success-6)",
                 "--banner-url": `url(${bannerImageUrl})`,
                 "--banner-opacity": loading ? 0 : 1,
             })}>
             <div className="tournament-card-banner" />
 
-            {/* Loading spinner */}
             {loading && (
-                <div
-                    style={{
-                        position: "absolute",
-                        top: "50%",
-                        left: "50%",
-                        transform: "translate(-50%, -50%)",
-                        zIndex: 2,
-                    }}>
-                    <Loader size="sm" color="primary" />
+                <div className="tournament-card-loader">
+                    <Loader size="xs" color="primary" />
                 </div>
             )}
-            <Stack gap="md" className="tournament-card-content" justify="space-between" h="100%">
-                <Group justify="space-between" align="flex-start" wrap="nowrap">
-                    <Title order={4} style={{ wordBreak: "break-word", flex: 1 }}>
-                        {tournament.name}
-                    </Title>
-                    <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+
+            <Group className="tournament-card-content" justify="space-between" align="center" gap="md" wrap="nowrap">
+                <Stack gap={6} className="tournament-card-main">
+                    <Group gap="xs" wrap="nowrap">
+                        <Title order={4} className="tournament-card-title" lineClamp={1}>
+                            {tournament.name}
+                        </Title>
                         {isMainReviewer && (
-                            <Tooltip label="You're the main reviewer">
-                                <Badge color="primary" variant="light">
-                                    <FontAwesomeIcon icon="user-tie" />
-                                </Badge>
-                            </Tooltip>
+                            <Badge color="primary" variant="light" size="sm" style={{ flexShrink: 0 }}>
+                                Main reviewer
+                            </Badge>
                         )}
-                        <Badge color={tournament.isActive ? "success" : "gray"} variant="light">
-                            {tournament.isActive ? "Active" : "Archived"}
-                        </Badge>
                     </Group>
-                </Group>
 
-                {tournament.hosts.length === 1 ? (
-                    <UserDisplay user={tournament.hosts[0]} />
-                ) : (
-                    <Group gap="xl" align="center">
-                        {tournament.hosts.map((host) => (
-                            <UserDisplay key={host.id} user={host} />
-                        ))}
+                    <Group gap="xs" wrap="nowrap">
+                        <TournamentTypeBadge type={tournament.type} />
+                        <GameModeIcon mode={tournament.modes} />
+                        <Avatar.Group spacing={8} className="host-avatar-stack">
+                            {tournament.hosts.slice(0, AVATAR_STACK).map((host) => (
+                                <Avatar key={host.id} src={host.avatarUrl} size={22} />
+                            ))}
+                        </Avatar.Group>
+                        <Text size="sm" fw={700} truncate className="tournament-card-hosts">
+                            {tournament.hosts.slice(0, NAMED_HOSTS).map((host, i) => (
+                                <Fragment key={host.id}>
+                                    {i > 0 && ", "}
+                                    {/* No room for the ban badge here, so sanctioned hosts are red with its tooltip */}
+                                    {host.activeInfringement ? (
+                                        <Tooltip label={getInfringementLabel(host.activeInfringement)}>
+                                            <Text span inherit c="danger.5">
+                                                {host.username}
+                                            </Text>
+                                        </Tooltip>
+                                    ) : (
+                                        host.username
+                                    )}
+                                </Fragment>
+                            ))}
+                        </Text>
+                        <HostsOverflowPill hosts={tournament.hosts} shownCount={NAMED_HOSTS} />
                     </Group>
-                )}
+                </Stack>
 
-                {/* badges */}
-                <Group gap="xs">
-                    <TournamentTypeBadge type={tournament.type} />
-                    <GameModeIcon mode={tournament.modes} />
+                {/* justify comes from the stylesheet: right on desktop, left once the row stacks */}
+                <Group gap="xs" className="tournament-card-status">
                     <TournamentStatusBadge status={tournament.status} />
-                    {user?.isCommittee && ["reviewOngoing", "changesRequested"].includes(tournament.status) && (
+                    {showReviewCount && (
                         <VoteCountBadge
                             voteCount={tournament.reviews.length}
                             totalVotes={tournament.assignedReviewers?.length || 2}
@@ -101,7 +110,7 @@ export default function TournamentCard({ tournament }: IProps) {
                     )}
                     <ReviewStatusBadge tournament={tournament} user={user} />
                 </Group>
-            </Stack>
+            </Group>
         </Card>
     );
 }

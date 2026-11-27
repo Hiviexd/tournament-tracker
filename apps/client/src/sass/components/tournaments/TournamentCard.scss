@@ -7,7 +7,73 @@
     --scrim: var(--mantine-color-primary-11);
 
     &:hover {
-        transform: translateY(-4px);
+        transform: translateY(-2px);
+    }
+
+    &-loader {
+        position: absolute;
+        top: 50%;
+        right: 50%;
+        transform: translate(50%, -50%);
+        z-index: 2;
+    }
+
+    // Name and hosts take the free space; status keeps a column on the right.
+    // Below the sm breakpoint the row stacks and status starts from the left.
+    &-main {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    &-title {
+        min-width: 0;
+    }
+
+    &-hosts {
+        min-width: 0;
+        color: var(--mantine-color-gray-2);
+    }
+
+    // Mantine's Group sets --group-justify inline, so justify-content is set directly here
+    & &-status {
+        flex: 0 1 auto;
+        max-width: 50%;
+        justify-content: flex-end;
+    }
+
+    @media (max-width: 47.99em) {
+        & &-content {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        &-main {
+            flex: 0 0 auto;
+        }
+
+        & &-status {
+            max-width: none;
+            justify-content: flex-start;
+        }
+    }
+
+    // Overlapping host avatars without a ring: each one is clipped where the next sits,
+    // leaving a transparent seam that shows the banner through (HeroUI-style "clip")
+    .host-avatar-stack {
+        --avatar-size: 22px;
+        --avatar-overlap: 8px;
+        --avatar-seam: 2px;
+
+        .mantine-Avatar-root[data-within-group] {
+            border: 0;
+        }
+
+        .mantine-Avatar-root[data-within-group]:not(:last-child) {
+            $cut: calc(var(--avatar-size) / 2 + var(--avatar-seam));
+            $center: calc(100% + var(--avatar-size) / 2 - var(--avatar-overlap));
+            -webkit-mask: radial-gradient(circle at $center 50%, transparent $cut, #000 calc(#{$cut} + 0.5px));
+            mask: radial-gradient(circle at $center 50%, transparent $cut, #000 calc(#{$cut} + 0.5px));
+        }
     }
 
     &-banner {
@@ -57,8 +123,19 @@
         }
     }
 
+    // Archived: no status border or glow, greyscale banner, muted title.
+    // The transparent border keeps content aligned with active rows.
     &[data-active="false"] {
         border: none;
+        border-left: 4px solid transparent;
+
+        .tournament-card-banner {
+            filter: grayscale(1) brightness(0.9);
+        }
+
+        .tournament-card-title {
+            color: var(--mantine-color-dimmed);
+        }
     }
 }
 

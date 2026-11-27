@@ -34,7 +34,7 @@ export default function HostsOverflowPill({ hosts, shownCount = 1, size = "sm" }
             }}>
             <HoverCard.Target>
                 {/* Badges don't forward ref, so the span is the hover target */}
-                <span style={{ display: "inline-flex", cursor: "pointer" }} onClick={stopClick}>
+                <span style={{ display: "inline-flex", flexShrink: 0, cursor: "pointer" }} onClick={stopClick}>
                     <Badge
                         variant="light"
                         color="primary"
