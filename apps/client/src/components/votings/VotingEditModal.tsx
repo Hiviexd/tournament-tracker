@@ -30,6 +30,8 @@ import AlertText from "../common/AlertText";
 import TextEditor from "../common/TextEditor";
 import MultipleUsersInput from "../common/MultipleUsersInput";
 import { useConfirmModal } from "../../hooks/useModals";
+import { useAtom } from "jotai";
+import { loggedInUserAtom } from "../../store/atoms";
 
 interface IProps {
     voting: IVoting;
@@ -41,6 +43,8 @@ export default function VotingEditModal({ voting, opened, onClose }: IProps) {
     const updateVotingMutation = useUpdateVoting(voting.id);
     const recalibrateMutation = useRecalibrateRequiredVotes(voting.id);
     const confirmModal = useConfirmModal();
+    const [user] = useAtom(loggedInUserAtom);
+    const canEditTitle = voting.isActive || Boolean(user?.isAdmin);
     const [newOption, setNewOption] = useState("");
     const [editorKey, setEditorKey] = useState(0);
     const [selectedUsers, setSelectedUsers] = useState<IUser[]>(voting.targetUsers || []);
@@ -204,7 +208,7 @@ export default function VotingEditModal({ voting, opened, onClose }: IProps) {
         <Modal opened={opened} onClose={onClose} title="Edit Vote" size="xl">
             <form onSubmit={form.onSubmit(handleSubmit)} style={{ position: "relative" }}>
                 <Stack gap="md">
-                    {voting.isActive && (
+                    {canEditTitle && (
                         <TextInput
                             label="Title"
                             placeholder="Enter vote title"

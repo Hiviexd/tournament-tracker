@@ -669,7 +669,7 @@ class VotingsController {
             voting.targetUsers = loaded.users;
         }
 
-        voting.title = title;
+        if (voting.isActive || res.locals!.user?.isAdmin) voting.title = title;
         voting.description = description;
         voting.duration = duration;
         voting.publicDescription = publicDescription;
