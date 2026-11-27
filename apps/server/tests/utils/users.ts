@@ -35,6 +35,7 @@ export function createMockUser(overrides: Partial<IUser> = {}): IUser {
         isActiveVoter: false,
         isSubscribedToNews: false,
         inBag: true,
+        inMainReviewerBag: true,
         badgeValue: 0,
         country,
         coverUrl: "https://example.com/cover.jpg",

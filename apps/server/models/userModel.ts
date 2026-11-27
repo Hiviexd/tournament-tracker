@@ -20,6 +20,7 @@ const UserSchema = new Schema<IUser, IUserStatics>(
         isActiveVoter: { type: Boolean, default: true },
         isSubscribedToNews: { type: Boolean, default: false },
         inBag: { type: Boolean, default: true },
+        inMainReviewerBag: { type: Boolean, default: true },
         coverUrl: { type: String },
         country: {
             code: { type: String },

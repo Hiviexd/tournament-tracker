@@ -27,6 +27,10 @@ export default class OverdueReviewsJob extends BaseJob {
                 select: "username osuId discordId isActiveReviewer groups",
             },
             {
+                path: "mainReviewer",
+                select: "username osuId discordId isActiveReviewer groups",
+            },
+            {
                 path: "reviews",
                 select: "author",
                 populate: {
@@ -63,7 +67,19 @@ export default class OverdueReviewsJob extends BaseJob {
             const missingReviewers = tournament.assignedReviewers.filter(
                 (reviewer) => !reviewedUserIds.has(reviewer._id.toString()),
             );
-            if (missingReviewers.length === 0) continue;
+            if (missingReviewers.length === 0) {
+                // Contests: every review is in but the review was never concluded, so nudge the main reviewer only
+                if (
+                    tournament.type === "contest" &&
+                    tournament.mainReviewer?.isActiveReviewer &&
+                    isReminderDay(daysSinceReview)
+                ) {
+                    await sendConcludeReminder(tournament, tournament.mainReviewer, daysSinceReview);
+                    overdueReviews.push({ tournament, daysSinceReview, missingReviewers });
+                }
+
+                continue;
+            }
 
             // Filter out users who are not in the tournament's committee (tc/cc)
             const reviewerGroup = tournament.type === "tournament" ? "tc" : "cc";
@@ -83,21 +99,18 @@ export default class OverdueReviewsJob extends BaseJob {
             // Get Discord IDs for pinging only active reviewers still in this tournament's committee (tc/cc)
             const usersToPing: string[] = activeAssignedInCommittee.map((user) => user.discordId || user.username);
 
-            // Determine notification color based on days overdue
-            let color = DiscordUtils.webhookColors.lightOrange;
-            if (daysSinceReview >= 18) color = DiscordUtils.webhookColors.darkRed;
-            else if (daysSinceReview >= 15) color = DiscordUtils.webhookColors.red;
-            else if (daysSinceReview >= 12) color = DiscordUtils.webhookColors.lightRed;
+            const color = overdueColor(daysSinceReview);
 
             // Only send notifications on specific days or if 18+ days old
-            if (
-                daysSinceReview === 7 ||
-                daysSinceReview === 12 ||
-                daysSinceReview === 15 ||
-                daysSinceReview === 17 ||
-                daysSinceReview >= 18
-            ) {
+            if (isReminderDay(daysSinceReview)) {
                 overdueReviews.push({ tournament, daysSinceReview, missingReviewers });
+
+                // Contest main reviewers are always pinged, even once they've submitted their own review
+                const mainReviewer = tournament.mainReviewer;
+                if (mainReviewer?.isActiveReviewer) {
+                    const mainPing = mainReviewer.discordId || mainReviewer.username;
+                    if (!usersToPing.includes(mainPing)) usersToPing.push(mainPing);
+                }
 
                 let thirdUser: IUser | null = null;
                 const assignedReviewerIds = (tournament.assignedReviewers ?? []).map((r) => r._id);
@@ -148,6 +161,15 @@ export default class OverdueReviewsJob extends BaseJob {
                         )})`,
                     );
 
+                if (tournament.type === "contest") {
+                    reviewEmbed.addField(
+                        "Main Reviewer",
+                        mainReviewer
+                            ? `[**${mainReviewer.username}**](${mainReviewer.osuProfileUrl})`
+                            : "*None, needs to be assigned*",
+                    );
+                }
+
                 if (thirdUser) {
                     reviewEmbed.addField(
                         "Note",
@@ -181,4 +203,47 @@ export default class OverdueReviewsJob extends BaseJob {
 
         this.setSuccessMessage(`Sent reminders for ${overdueReviews.length} overdue reviews`);
     }
+}
+
+/** Reminders go out on specific days, then daily from day 18 */
+function isReminderDay(daysSinceReview: number): boolean {
+    return [7, 12, 15, 17].includes(daysSinceReview) || daysSinceReview >= 18;
+}
+
+/** Notification color based on days overdue */
+function overdueColor(daysSinceReview: number): number {
+    if (daysSinceReview >= 18) return DiscordUtils.webhookColors.darkRed;
+    if (daysSinceReview >= 15) return DiscordUtils.webhookColors.red;
+    if (daysSinceReview >= 12) return DiscordUtils.webhookColors.lightRed;
+    return DiscordUtils.webhookColors.lightOrange;
+}
+
+/** Ping only the main reviewer of a contest whose reviews are all in but is still under review */
+async function sendConcludeReminder(tournament: ITournament, mainReviewer: IUser, daysSinceReview: number) {
+    const startedReviewAt = tournament.startedReviewAt;
+    if (!startedReviewAt) return;
+
+    const embed = new EmbedBuilder()
+        .setColor(overdueColor(daysSinceReview))
+        .setDescription(
+            `Review for contest [**${tournament.name}**](${config.baseUrl}/tournaments/${
+                tournament._id
+            }) has been ongoing for ${utils.formatCount(daysSinceReview, "day")} and all reviews are in! Please conclude it.`,
+        )
+        .addField("Main Reviewer", `[**${mainReviewer.username}**](${mainReviewer.osuProfileUrl})`)
+        .addField(
+            "Review Started",
+            `${utils.discordTimestamp(startedReviewAt)} (${utils.discordTimestamp(startedReviewAt, "dateTime")})`,
+        );
+
+    const webhookBuilder = new WebhookBuilder()
+        .addEmbed(embed)
+        .addUsers([mainReviewer.discordId || mainReviewer.username])
+        .setMessage("Overdue Contest Review");
+
+    if (tournament.threadId) {
+        webhookBuilder.setThreadId(tournament.threadId);
+    }
+
+    await webhookBuilder.send();
 }

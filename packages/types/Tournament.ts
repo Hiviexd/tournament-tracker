@@ -102,6 +102,7 @@ export interface ITournament extends ISoftDeletable {
     banner?: IAttachment;
     badges?: IAttachment[];
     assignedReviewers?: IUser[];
+    mainReviewer?: IUser | null;
     reviews: IReview[];
     logs: ITournamentLog[];
     notes: IMessage[];

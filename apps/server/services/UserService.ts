@@ -102,58 +102,92 @@ class UserService {
      * * Main concept is to fetch all users who have isBag set to true, randomly pick 2, and set their isBag to false.
      * * If there's less than 2 users with isBag set to true, set all users' isBag to true.
      */
-    public async assignReviewers(type: UserGroup, usersToExclude: string[] = []): Promise<IUser[]> {
+    public assignReviewers(type: UserGroup, usersToExclude: string[] = []): Promise<IUser[]> {
+        return this.drawFromBag(type, "inBag", 2, usersToExclude);
+    }
+
+    /**
+     * Draw a single reviewer from the regular bag (e.g. to randomly replace a reviewer)
+     * @returns the selected reviewer, or null if no eligible user exists
+     */
+    public async drawReviewer(type: UserGroup, usersToExclude: string[] = []): Promise<IUser | null> {
+        const [reviewer] = await this.drawFromBag(type, "inBag", 1, usersToExclude);
+        return reviewer ?? null;
+    }
+
+    /**
+     * Assign a single main reviewer via its own bag (`inMainReviewerBag`), independent from the regular bag
+     * @param type - user group to assign the main reviewer from
+     * @param usersToExclude - array of user IDs to exclude from assignment (e.g., tournament host, winners)
+     * @returns the selected main reviewer, or null if no eligible user exists
+     */
+    public async assignMainReviewer(type: UserGroup, usersToExclude: string[] = []): Promise<IUser | null> {
+        const [mainReviewer] = await this.drawFromBag(type, "inMainReviewerBag", 1, usersToExclude);
+        return mainReviewer ?? null;
+    }
+
+    /**
+     * Draw `count` active reviewers of a group from a bag. Drawn users are taken out of the bag;
+     * once the bag runs dry it is refilled with every eligible user not already drawn.
+     */
+    private async drawFromBag(
+        type: UserGroup,
+        bagField: "inBag" | "inMainReviewerBag",
+        count: number,
+        usersToExclude: string[],
+    ): Promise<IUser[]> {
         const baseQuery = {
             groups: { $in: [type] },
             isActiveReviewer: true,
         };
 
-        // Convert string IDs to ObjectIds for MongoDB queries
-        const excludeObjectIds = usersToExclude.map((id) => new Types.ObjectId(id));
+        // Copy so callers' arrays are not mutated, then convert string IDs to ObjectIds for MongoDB queries
+        const excludedIds = [...usersToExclude];
+        const buildQuery = () =>
+            excludedIds.length > 0
+                ? { ...baseQuery, _id: { $nin: excludedIds.map((id) => new Types.ObjectId(id)) } }
+                : baseQuery;
 
-        // Add exclusion filter if users to exclude are provided
-        let excludeQuery = usersToExclude.length > 0 ? { ...baseQuery, _id: { $nin: excludeObjectIds } } : baseQuery;
+        let excludeQuery = buildQuery();
 
         const totalUsersCount = await User.countDocuments(excludeQuery);
 
-        if (totalUsersCount < 2) {
+        if (totalUsersCount < count) {
             // Not enough reviewers to assign
             return [];
         }
 
         let users = await User.find({
             ...excludeQuery,
-            inBag: true,
+            [bagField]: true,
         });
 
         const selectedUsers: IUser[] = [];
 
-        if (users.length < 2) {
-            // if there's 1 user, assign them and add them to the exclude list
-            if (users.length === 1) {
-                selectedUsers.push(users[0]);
-                usersToExclude.push(users[0].id);
-                // Re-convert updated exclude list to ObjectIds
-                const updatedExcludeObjectIds = usersToExclude.map((id) => new Types.ObjectId(id));
-                excludeQuery = { ...baseQuery, _id: { $nin: updatedExcludeObjectIds } };
+        if (users.length < count) {
+            // take everyone left in the bag, then exclude them from the refill
+            for (const user of users) {
+                selectedUsers.push(user);
+                excludedIds.push(user.id);
             }
+            excludeQuery = buildQuery();
 
             // Reset only relevant users
-            await User.updateMany(excludeQuery, { $set: { inBag: true } });
+            await User.updateMany(excludeQuery, { $set: { [bagField]: true } });
 
             // Refetch after reset
             users = await User.find({
                 ...excludeQuery,
-                inBag: true,
+                [bagField]: true,
             });
         }
 
         // shuffle users to ensure random pairings
         const shuffledUsers = shuffle(users);
 
-        selectedUsers.push(...sampleSize(shuffledUsers, selectedUsers.length === 0 ? 2 : 1));
+        selectedUsers.push(...sampleSize(shuffledUsers, count - selectedUsers.length));
 
-        await User.updateMany({ _id: { $in: selectedUsers.map((user) => user._id) } }, { $set: { inBag: false } });
+        await User.updateMany({ _id: { $in: selectedUsers.map((user) => user._id) } }, { $set: { [bagField]: false } });
 
         return selectedUsers;
     }

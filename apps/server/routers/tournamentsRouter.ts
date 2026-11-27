@@ -35,6 +35,12 @@ tournamentsRouter.patch(
     TournamentsController.reassignReviewer,
 );
 tournamentsRouter.patch(
+    "/:tournamentId/reassignMainReviewer",
+    auth.isLoggedIn,
+    auth.isCommittee,
+    TournamentsController.reassignMainReviewer,
+);
+tournamentsRouter.patch(
     "/:tournamentId/addReviewer",
     auth.isLoggedIn,
     auth.isCommittee,

@@ -37,6 +37,7 @@ const TournamentSchema = new Schema<ITournament>(
         isActive: { type: Boolean, default: true },
         badges: [{ type: Schema.Types.ObjectId, ref: "Attachment" }],
         assignedReviewers: [{ type: Schema.Types.ObjectId, ref: "User" }],
+        mainReviewer: { type: Schema.Types.ObjectId, ref: "User" },
         reviews: [{ type: Schema.Types.ObjectId, ref: "Review" }],
         logs: [
             {

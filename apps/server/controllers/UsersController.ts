@@ -178,6 +178,15 @@ class UsersController {
         user.isActiveReviewer = !user.isActiveReviewer;
         await user.save();
 
+        // Inactive reviewers can't hold contest main reviewer slots: vacate them and ping the contest committee
+        if (!user.isActiveReviewer) {
+            await TournamentService.vacateMainReviewerAssignments(
+                user,
+                res.locals!.user!,
+                "marked as inactive reviewer",
+            );
+        }
+
         await LogService.generate(
             req.session.mongoId!,
             `Toggled activity status for [**${user.username}**](https://osu.ppy.sh/users/${user.osuId}) to **${user.isActiveReviewer}**`,
@@ -304,6 +313,15 @@ class UsersController {
         // Include `group` even on leave so votes assigned to that group still recalibrate
         await appendRequiredVotesRecalibration(webhook, [group], req.session.mongoId!);
         await webhook.send();
+
+        // Former contest committee members can't hold contest main reviewer slots
+        if (!join && group === "cc") {
+            await TournamentService.vacateMainReviewerAssignments(
+                user,
+                res.locals!.user!,
+                "removed from the Contest Committee",
+            );
+        }
 
         res.json({
             message: `User ${join ? "added to" : "removed from"} the **${groupName}** successfully!`,

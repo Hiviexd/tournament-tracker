@@ -48,6 +48,10 @@ const defaultPopulate = [
         select: "username osuId groups coverUrl isActiveReviewer isActiveVoter country discordId email",
     },
     {
+        path: "mainReviewer",
+        select: "username osuId groups coverUrl isActiveReviewer isActiveVoter country discordId email",
+    },
+    {
         path: "reviews",
         select: "comment author vote checklist createdAt updatedAt",
         populate: {
@@ -246,7 +250,7 @@ function hasNonHostEdit(body: TournamentEditBody): boolean {
 }
 
 const selectFields = (isCommittee: boolean) =>
-    isCommittee ? "" : "-assignedReviewers -notes -logs -threadId -enchantUrl";
+    isCommittee ? "" : "-assignedReviewers -mainReviewer -notes -logs -threadId -enchantUrl";
 
 class TournamentsController {
     /** GET tournament listing */
@@ -609,6 +613,7 @@ class TournamentsController {
         }
 
         let reviewers: IUser[] = [];
+        let mainReviewer: IUser | null = null;
 
         if (assignedReviewersType === "cc") {
             // assign all of CC
@@ -623,6 +628,16 @@ class TournamentsController {
             }
         } else {
             reviewers = await UserService.assignReviewers(assignedReviewersType, usersToExclude);
+        }
+
+        if (tournament.type === "contest") {
+            // a previous main reviewer (re-running assignment) goes back into the main bag
+            if (tournament.mainReviewer) {
+                await User.updateOne({ _id: tournament.mainReviewer }, { $set: { inMainReviewerBag: true } });
+            }
+
+            mainReviewer = await UserService.assignMainReviewer(assignedReviewersType, usersToExclude);
+            tournament.mainReviewer = mainReviewer;
         }
 
         tournament.assignedReviewers = reviewers;
@@ -643,21 +658,28 @@ class TournamentsController {
         res.json({ message: "Reviewers assigned successfully!" });
 
         // logging
+        const mainReviewerSuffix = mainReviewer
+            ? ` (main reviewer: [**${mainReviewer.username}**](${mainReviewer.osuProfileUrl}))`
+            : "";
+
         await TournamentService.addTournamentLog(
             tournament,
             currentUser,
-            `Assigned reviewers: ${utils.formatHostsList(reviewers, { mdLinks: true })}`,
+            `Assigned reviewers: ${utils.formatHostsList(reviewers, { mdLinks: true })}${mainReviewerSuffix}`,
             "users",
         );
 
         await LogService.generate(
             currentUser.id,
-            `Assigned reviewers to **${tournament.name}**: ${utils.formatHostsList(reviewers, { mdLinks: true })}`,
+            `Assigned reviewers to **${tournament.name}**: ${utils.formatHostsList(reviewers, { mdLinks: true })}${mainReviewerSuffix}`,
             "tournament",
         );
 
         // Discord
         const usersToPing = reviewers.map((r) => r.discordId || r.username);
+        if (mainReviewer && !reviewers.some((r) => r._id.equals(mainReviewer._id))) {
+            usersToPing.push(mainReviewer.discordId || mainReviewer.username);
+        }
 
         const embed = new EmbedBuilder()
             .setAuthor(DiscordUtils.defaultWebhookAuthor(req.session))
@@ -666,6 +688,15 @@ class TournamentsController {
                 `Assigned reviewers to ${tournament.type}: [**${tournament.name}**](${config.baseUrl}/tournaments/${tournament._id})`,
             )
             .addField("Reviewers", reviewers.map((r) => `[**${r.username}**](${r.osuProfileUrl})`).join(", "));
+
+        if (tournament.type === "contest") {
+            embed.addField(
+                "Main Reviewer",
+                mainReviewer
+                    ? `[**${mainReviewer.username}**](${mainReviewer.osuProfileUrl})`
+                    : "*No eligible main reviewer, needs manual assignment*",
+            );
+        }
 
         const webhookBuilder = new WebhookBuilder()
             .addEmbed(embed)
@@ -800,6 +831,14 @@ class TournamentsController {
             await removedUser.save();
         }
 
+        const wasMainReviewer = !!tournament.mainReviewer && tournament.mainReviewer.toString() === reviewerId;
+
+        if (wasMainReviewer) {
+            await Tournament.findByIdAndUpdate(tournamentId, { mainReviewer: null });
+            removedUser.inMainReviewerBag = true;
+            await removedUser.save();
+        }
+
         res.json({ message: "Reviewer removed successfully!" });
 
         await TournamentService.addTournamentLog(
@@ -837,6 +876,13 @@ class TournamentsController {
         const webhookBuilder = new WebhookBuilder().addEmbed(embed);
         if (tournament.threadId) webhookBuilder.setThreadId(tournament.threadId);
         await webhookBuilder.send();
+
+        if (wasMainReviewer) {
+            await TournamentService.notifyMissingMainReviewer(
+                tournament,
+                `Main reviewer [**${removedUser.username}**](${removedUser.osuProfileUrl}) was removed from contest [**${tournament.name}**](${config.baseUrl}/tournaments/${tournament._id}). A new main reviewer needs to be assigned.`,
+            );
+        }
     }
 
     /** POST edit tournament */
@@ -984,10 +1030,12 @@ class TournamentsController {
         const tournamentId = req.params.tournamentId;
         const currentUser = res.locals!.user!;
 
-        const { oldReviewerId, newReviewerId } = req.body;
+        const oldReviewerId = utils.isString(req.body?.oldReviewerId) ? req.body.oldReviewerId : undefined;
+        // Without a new reviewer ID, the replacement is drawn randomly from the bag
+        const requestedReviewerId = utils.isString(req.body?.newReviewerId) ? req.body.newReviewerId : undefined;
 
-        if (!oldReviewerId || !newReviewerId) {
-            return res.status(400).json({ error: "Both old and new reviewer IDs are required" });
+        if (!oldReviewerId) {
+            return res.status(400).json({ error: "Old reviewer ID is required" });
         }
 
         // Find tournament without populating first to check and get a proper reference
@@ -1006,11 +1054,29 @@ class TournamentsController {
             return res.status(400).json({ error: "Old reviewer is not assigned to this tournament" });
         }
 
+        const requiredGroup = reviewerTypeMap[tournament.type];
+        let newReviewerId = requestedReviewerId;
+
+        if (!newReviewerId) {
+            // exclude everyone already assigned (incl. the old reviewer), hosts and winners
+            const usersToExclude = [
+                ...tournament.assignedReviewers,
+                ...(tournament.hosts ?? []),
+                ...(tournament.winners ?? []),
+            ].map((u) => u.toString());
+            const drawn = await UserService.drawReviewer(requiredGroup, usersToExclude);
+
+            if (!drawn) {
+                return res.status(400).json({ error: "No eligible reviewer available" });
+            }
+
+            newReviewerId = drawn._id.toString();
+        }
+
         // Get and validate new reviewer
         const newReviewer = await User.findById(newReviewerId).orFail();
 
         // Check if new reviewer has the correct group
-        const requiredGroup = reviewerTypeMap[tournament.type];
         if (!newReviewer.groups.includes(requiredGroup)) {
             return res.status(400).json({
                 error: `New reviewer must be a member of ${requiredGroup.toUpperCase()}`,
@@ -1034,12 +1100,21 @@ class TournamentsController {
             { new: true, runValidators: true },
         );
 
+        // The main reviewer role follows the reassignment
+        const wasMainReviewer = !!tournament.mainReviewer && tournament.mainReviewer.toString() === oldReviewerId;
+
+        if (wasMainReviewer) {
+            await Tournament.findByIdAndUpdate(tournamentId, { mainReviewer: newReviewer._id });
+        }
+
         // Update the users' bag
         newReviewer.inBag = false;
+        if (wasMainReviewer) newReviewer.inMainReviewerBag = false;
         await newReviewer.save();
 
         const oldReviewer = await User.findById(oldReviewerId).orFail();
         oldReviewer.inBag = true;
+        if (wasMainReviewer) oldReviewer.inMainReviewerBag = true;
         await oldReviewer.save();
 
         res.json({ message: "Reviewer reassigned successfully!" });
@@ -1084,10 +1159,145 @@ class TournamentsController {
             .addField("Old Reviewer", `[**${oldReviewer.username}**](${oldReviewer.osuProfileUrl})`, true)
             .addField("New Reviewer", `[**${newReviewer.username}**](${newReviewer.osuProfileUrl})`, true);
 
+        if (wasMainReviewer) {
+            embed.addField(
+                "Note",
+                `[**${newReviewer.username}**](${newReviewer.osuProfileUrl}) is now the main reviewer.`,
+            );
+        }
+
         const webhookBuilder = new WebhookBuilder()
             .addEmbed(embed)
             .addUsers(usersToPing)
             .setMessage("Tournament Review Reassignment");
+
+        if (tournament.threadId) {
+            webhookBuilder.setThreadId(tournament.threadId);
+        }
+
+        await webhookBuilder.send();
+    }
+
+    /**
+     * PATCH reassign main reviewer (contests only). Also used to fill a vacant main reviewer slot.
+     * Without `newReviewerId`, the new main reviewer is drawn randomly from the main reviewer bag.
+     */
+    public async reassignMainReviewer(req: Request, res: Response) {
+        const tournamentId = req.params.tournamentId;
+        const currentUser = res.locals!.user!;
+        const newReviewerId = utils.isString(req.body?.newReviewerId) ? req.body.newReviewerId : undefined;
+        const isRandomDraw = !newReviewerId;
+
+        const tournament = await Tournament.findById(tournamentId).populate("hosts winners mainReviewer").orFail();
+
+        if (tournament.type !== "contest") {
+            return res.status(400).json({ error: "Main reviewers only exist for contests" });
+        }
+
+        if (!tournament.isActive) {
+            return res.status(400).json({ error: "Tournament is not active" });
+        }
+
+        const oldReviewer = tournament.mainReviewer ?? null;
+        const requiredGroup = reviewerTypeMap[tournament.type];
+        const hostsAndWinners = [...(tournament.hosts ?? []), ...(tournament.winners ?? [])];
+
+        let newReviewer;
+
+        if (isRandomDraw) {
+            const usersToExclude = [...hostsAndWinners, ...(oldReviewer ? [oldReviewer] : [])].map((u) =>
+                u._id.toString(),
+            );
+            const drawn = await UserService.assignMainReviewer(requiredGroup, usersToExclude);
+
+            if (!drawn) {
+                return res.status(400).json({ error: "No eligible main reviewer available" });
+            }
+
+            newReviewer = await User.findById(drawn._id).orFail();
+        } else {
+            if (oldReviewer && oldReviewer._id.toString() === newReviewerId) {
+                return res.status(400).json({ error: `${oldReviewer.username} is already the main reviewer` });
+            }
+
+            newReviewer = await User.findById(newReviewerId);
+            if (!newReviewer) {
+                return res.status(400).json({ error: "User not found" });
+            }
+
+            if (!newReviewer.groups.includes(requiredGroup)) {
+                return res.status(400).json({
+                    error: `${newReviewer.username} is not a member of ${requiredGroup.toUpperCase()}`,
+                });
+            }
+
+            // like regular reassignments, committee members may always pick themselves
+            if (!newReviewer.isActiveReviewer && !newReviewer._id.equals(currentUser._id)) {
+                return res.status(400).json({ error: `${newReviewer.username} is not an active reviewer` });
+            }
+
+            const reviewerId = newReviewer._id;
+            if (hostsAndWinners.some((u) => u._id.equals(reviewerId))) {
+                return res.status(400).json({ error: `${newReviewer.username} is a host or winner of this contest` });
+            }
+        }
+
+        // the main reviewer must also be a regular assigned reviewer
+        const assignedIds: any[] = (tournament.assignedReviewers || []).map((r: any) =>
+            r instanceof Types.ObjectId ? r : r._id,
+        );
+        const selectedId = newReviewer._id;
+        const isAlreadyAssigned = assignedIds.some((id: Types.ObjectId) => id.equals(selectedId));
+        const now = new Date();
+
+        if (!isAlreadyAssigned) {
+            // SAFETY: mongoose ObjectId refs are stored on assignedReviewers and populated as IUser on read.
+            tournament.assignedReviewers = [...assignedIds, newReviewer._id] as IUser[];
+            if (!tournament.reviewHistory) tournament.reviewHistory = [];
+            tournament.reviewHistory.push({ user: newReviewer._id, action: "assign", createdAt: now, updatedAt: now });
+        }
+
+        tournament.mainReviewer = newReviewer;
+        await tournament.save();
+
+        newReviewer.inMainReviewerBag = false;
+        await newReviewer.save();
+
+        if (oldReviewer) {
+            await User.updateOne({ _id: oldReviewer._id }, { $set: { inMainReviewerBag: true } });
+        }
+
+        res.json({ message: "Main reviewer assigned successfully!" });
+
+        // logging
+        const newLink = `[**${newReviewer.username}**](${newReviewer.osuProfileUrl})`;
+        const oldLink = oldReviewer ? `[**${oldReviewer.username}**](${oldReviewer.osuProfileUrl})` : null;
+        const action =
+            (oldLink
+                ? `Reassigned main reviewer from ${oldLink} to ${newLink}`
+                : `Assigned main reviewer: ${newLink}`) + (isRandomDraw ? " (randomly drawn)" : "");
+
+        await TournamentService.addTournamentLog(tournament, currentUser, action, "user-tie");
+        await LogService.generate(currentUser.id, `${action} for **${tournament.name}**`, "tournament");
+
+        // Discord
+        const usersToPing = [newReviewer.discordId || newReviewer.username];
+        if (oldReviewer) usersToPing.unshift(oldReviewer.discordId || oldReviewer.username);
+
+        const embed = new EmbedBuilder()
+            .setAuthor(DiscordUtils.defaultWebhookAuthor(req.session))
+            .setColor(DiscordUtils.webhookColors.lightOrange)
+            .setDescription(
+                `${oldLink ? "Reassigned" : "Assigned"} main reviewer for ${tournament.type}: [**${tournament.name}**](${config.baseUrl}/tournaments/${tournament._id})`,
+            );
+
+        if (oldLink) embed.addField("Old Main Reviewer", oldLink, true);
+        embed.addField("New Main Reviewer", newLink, true);
+
+        const webhookBuilder = new WebhookBuilder()
+            .addEmbed(embed)
+            .addUsers(usersToPing)
+            .setMessage("Main Reviewer Assignment");
 
         if (tournament.threadId) {
             webhookBuilder.setThreadId(tournament.threadId);

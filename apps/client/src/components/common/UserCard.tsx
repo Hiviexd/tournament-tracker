@@ -9,6 +9,7 @@ interface IProps {
     static?: boolean;
     showBadges?: boolean;
     fullWidth?: boolean;
+    isMainReviewer?: boolean;
 }
 
 export default function UserCard({
@@ -17,6 +18,7 @@ export default function UserCard({
     static: isStatic = false,
     showBadges = false,
     fullWidth = false,
+    isMainReviewer = false,
 }: IProps) {
     const backgroundImageUrl = user.coverUrl
         ? `url(${user.coverUrl}), url(/assets/default-banner.jpg)`
@@ -50,36 +52,47 @@ export default function UserCard({
             <Group className="user-card-content" gap="xs" justify="space-between">
                 <UserDisplay user={user} tooltips="top" disablePopover showCountryFlag />
 
-                {/* warning badges */}
-                {user.isCommittee && showBadges && (
+                {/* role & warning badges */}
+                {((user.isCommittee && showBadges) || isMainReviewer) && (
                     <Group gap={2} flex={1} justify="flex-end">
-                        {!user.email && (
-                            <Tooltip label="No Email">
-                                <Badge variant="light" color="danger" size="sm">
-                                    <FontAwesomeIcon icon="envelope" />
+                        {isMainReviewer && (
+                            <Tooltip label="Main Reviewer">
+                                <Badge variant="light" color="primary" size="sm">
+                                    <FontAwesomeIcon icon="user-tie" />
                                 </Badge>
                             </Tooltip>
                         )}
-                        {(!user.discordId || !user.discordId.length) && (
-                            <Tooltip label="No Discord ID">
-                                <Badge variant="light" color="danger" size="sm">
-                                    <FontAwesomeIcon icon="id-card" />
-                                </Badge>
-                            </Tooltip>
-                        )}
-                        {!user.isActiveReviewer && (
-                            <Tooltip label="Inactive Reviewer">
-                                <Badge variant="light" color="danger" size="sm">
-                                    <FontAwesomeIcon icon="magnifying-glass" />
-                                </Badge>
-                            </Tooltip>
-                        )}
-                        {!user.isActiveVoter && (
-                            <Tooltip label="Inactive Voter">
-                                <Badge variant="light" color="danger" size="sm">
-                                    <FontAwesomeIcon icon="vote-yea" />
-                                </Badge>
-                            </Tooltip>
+                        {user.isCommittee && showBadges && (
+                            <>
+                                {!user.email && (
+                                    <Tooltip label="No Email">
+                                        <Badge variant="light" color="danger" size="sm">
+                                            <FontAwesomeIcon icon="envelope" />
+                                        </Badge>
+                                    </Tooltip>
+                                )}
+                                {(!user.discordId || !user.discordId.length) && (
+                                    <Tooltip label="No Discord ID">
+                                        <Badge variant="light" color="danger" size="sm">
+                                            <FontAwesomeIcon icon="id-card" />
+                                        </Badge>
+                                    </Tooltip>
+                                )}
+                                {!user.isActiveReviewer && (
+                                    <Tooltip label="Inactive Reviewer">
+                                        <Badge variant="light" color="danger" size="sm">
+                                            <FontAwesomeIcon icon="magnifying-glass" />
+                                        </Badge>
+                                    </Tooltip>
+                                )}
+                                {!user.isActiveVoter && (
+                                    <Tooltip label="Inactive Voter">
+                                        <Badge variant="light" color="danger" size="sm">
+                                            <FontAwesomeIcon icon="vote-yea" />
+                                        </Badge>
+                                    </Tooltip>
+                                )}
+                            </>
                         )}
                     </Group>
                 )}

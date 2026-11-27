@@ -42,6 +42,7 @@ export interface IUser {
     isActiveVoter: boolean;
     isSubscribedToNews: boolean;
     inBag: boolean;
+    inMainReviewerBag: boolean;
     coverUrl?: string;
     country?: IOsuCountry;
     badgeValue: number;

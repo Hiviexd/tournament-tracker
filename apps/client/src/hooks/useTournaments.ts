@@ -113,11 +113,31 @@ export function useReassignReviewer(tournamentId: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async ({ oldReviewerId, newReviewerId }: { oldReviewerId: string; newReviewerId: string }) => {
+        /** Omit `newReviewerId` to draw the replacement randomly */
+        mutationFn: async ({ oldReviewerId, newReviewerId }: { oldReviewerId: string; newReviewerId?: string }) => {
             const response = await utils.apiCall({
                 method: "patch",
                 url: `/api/tournaments/${tournamentId}/reassignReviewer`,
                 data: { oldReviewerId, newReviewerId },
+            });
+            return utils.handleMutationResponse(response);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["tournament", tournamentId] });
+        },
+    });
+}
+
+export function useReassignMainReviewer(tournamentId: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        /** Omit `newReviewerId` to draw the main reviewer randomly */
+        mutationFn: async (newReviewerId?: string) => {
+            const response = await utils.apiCall({
+                method: "patch",
+                url: `/api/tournaments/${tournamentId}/reassignMainReviewer`,
+                data: { newReviewerId },
             });
             return utils.handleMutationResponse(response);
         },

@@ -169,7 +169,12 @@ describe("UserService", () => {
                     {
                         groups: { $in: ["tc"] },
                         isActiveReviewer: true,
-                        _id: { $nin: usersToExclude.map((id) => new Types.ObjectId(id)) },
+                        // the user drawn before the refill is excluded too, so they can't be picked twice
+                        _id: {
+                            $nin: [...usersToExclude, mockTCUsers[1]._id.toString()].map(
+                                (id) => new Types.ObjectId(id),
+                            ),
+                        },
                     },
                     { $set: { inBag: true } },
                 );
@@ -339,6 +344,74 @@ describe("UserService", () => {
                     inBag: true,
                 });
             });
+        });
+    });
+    describe("assignMainReviewer", () => {
+        it("should draw 1 user from the main reviewer bag and take them out of it", async () => {
+            const mockCCUsers = createMockCCUsers(3);
+            mockUser.countDocuments.mockResolvedValue(3);
+            mockUser.find.mockResolvedValue(mockCCUsers);
+            mockUser.updateMany.mockResolvedValue({ acknowledged: true });
+            lodashAssignMocks.sampleSize.mockReturnValue([mockCCUsers[1]]);
+
+            const result = await UserService.assignMainReviewer("cc");
+
+            expect(result).toBe(mockCCUsers[1]);
+            expect(lodashAssignMocks.sampleSize).toHaveBeenCalledWith(mockCCUsers, 1);
+            expect(mockUser.find).toHaveBeenCalledWith({
+                groups: { $in: ["cc"] },
+                isActiveReviewer: true,
+                inMainReviewerBag: true,
+            });
+            expect(mockUser.updateMany).toHaveBeenCalledTimes(1);
+            expect(mockUser.updateMany).toHaveBeenCalledWith(
+                { _id: { $in: [mockCCUsers[1]._id] } },
+                { $set: { inMainReviewerBag: false } },
+            );
+        });
+
+        it("should refill the main reviewer bag when it is empty", async () => {
+            const mockCCUsers = createMockCCUsers(3);
+            mockUser.countDocuments.mockResolvedValue(3);
+            mockUser.find.mockResolvedValueOnce([]).mockResolvedValueOnce(mockCCUsers);
+            mockUser.updateMany.mockResolvedValue({ acknowledged: true });
+            lodashAssignMocks.sampleSize.mockReturnValue([mockCCUsers[0]]);
+
+            const result = await UserService.assignMainReviewer("cc");
+
+            expect(result).toBe(mockCCUsers[0]);
+            expect(mockUser.updateMany).toHaveBeenNthCalledWith(
+                1,
+                { groups: { $in: ["cc"] }, isActiveReviewer: true },
+                { $set: { inMainReviewerBag: true } },
+            );
+            expect(mockUser.updateMany).toHaveBeenNthCalledWith(
+                2,
+                { _id: { $in: [mockCCUsers[0]._id] } },
+                { $set: { inMainReviewerBag: false } },
+            );
+        });
+
+        it("should return null when no eligible reviewer exists", async () => {
+            mockUser.countDocuments.mockResolvedValue(0);
+
+            const result = await UserService.assignMainReviewer("cc");
+
+            expect(result).toBeNull();
+            expect(mockUser.find).not.toHaveBeenCalled();
+        });
+
+        it("should not mutate the caller's exclude list", async () => {
+            const mockCCUsers = createMockCCUsers(3);
+            const usersToExclude = [mockCCUsers[2]._id.toString()];
+            mockUser.countDocuments.mockResolvedValue(2);
+            mockUser.find.mockResolvedValueOnce([mockCCUsers[0]]).mockResolvedValueOnce([mockCCUsers[1]]);
+            mockUser.updateMany.mockResolvedValue({ acknowledged: true });
+            lodashAssignMocks.sampleSize.mockReturnValue([]);
+
+            await UserService.assignMainReviewer("cc", usersToExclude);
+
+            expect(usersToExclude).toEqual([mockCCUsers[2]._id.toString()]);
         });
     });
 });

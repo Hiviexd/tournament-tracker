@@ -57,6 +57,7 @@ class TournamentService {
             const sanitized = { ...tournament };
             sanitized.reviews = [];
             sanitized.assignedReviewers = [];
+            sanitized.mainReviewer = undefined;
             sanitized.threadId = undefined;
             sanitized.enchantUrl = undefined;
             sanitized.notes = [];
@@ -98,6 +99,7 @@ class TournamentService {
             tournament.hosts = tournament.hosts?.map((host) => UserService.sanitizeUser(host, user));
             tournament.winners = tournament.winners?.map((winner) => UserService.sanitizeUser(winner, user));
             tournament.assignedReviewers = [];
+            tournament.mainReviewer = undefined;
             tournament.threadId = undefined;
             tournament.enchantUrl = undefined;
             tournament.notes = [];
@@ -776,6 +778,65 @@ class TournamentService {
         await webhookBuilder.send();
 
         return {};
+    }
+
+    /**
+     * Vacate every active contest main reviewer slot held by a user (e.g. after they marked themselves inactive).
+     * Contests left without a main reviewer get pinged daily by MissingMainReviewerJob until one is assigned.
+     * @returns the contests whose main reviewer slot was vacated
+     */
+    public async vacateMainReviewerAssignments(user: IUser, actor: IUser, reason: string): Promise<ITournament[]> {
+        const tournaments = await Tournament.find({ type: "contest", isActive: true, mainReviewer: user._id });
+        if (tournaments.length === 0) return [];
+
+        const userLink = `[**${user.username}**](${user.osuProfileUrl})`;
+
+        for (const tournament of tournaments) {
+            tournament.mainReviewer = null;
+
+            // addTournamentLog saves the tournament
+            await this.addTournamentLog(
+                tournament,
+                actor,
+                `Removed main reviewer ${userLink} (${reason})`,
+                "user-minus",
+            );
+
+            await this.notifyMissingMainReviewer(
+                tournament,
+                `Main reviewer ${userLink} was removed from contest [**${tournament.name}**](${config.baseUrl}/tournaments/${tournament._id}) (${reason}). A new main reviewer needs to be assigned.`,
+            );
+        }
+
+        await User.updateOne({ _id: user._id }, { $set: { inMainReviewerBag: true } });
+
+        await LogService.generate(
+            actor.id,
+            `Removed ${userLink} as main reviewer from ${tournaments
+                .map((t) => `[**${t.name}**](${config.baseUrl}/tournaments/${t._id})`)
+                .join(", ")} (${reason})`,
+            "tournament",
+        );
+
+        return tournaments;
+    }
+
+    /**
+     * Ping the contest committee in a contest's thread about a missing main reviewer
+     */
+    public async notifyMissingMainReviewer(tournament: ITournament, description: string): Promise<void> {
+        const embed = new EmbedBuilder().setColor(DiscordUtils.webhookColors.red).setDescription(description);
+
+        const webhookBuilder = new WebhookBuilder()
+            .addEmbed(embed)
+            .addRoles(["contest"])
+            .setMessage("Main Reviewer Needed");
+
+        if (tournament.threadId) {
+            webhookBuilder.setThreadId(tournament.threadId);
+        }
+
+        await webhookBuilder.send();
     }
 }
 
