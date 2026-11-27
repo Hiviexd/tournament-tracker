@@ -55,5 +55,12 @@ export const createUploadMiddleware = (options: UploadOptions = {}) => {
     };
 };
 
+/**
+ * Files uploaded via `createUploadMiddleware` (which uses `multer().array()`).
+ * Multer types `req.files` as `File[] | Record<string, File[]>` to cover `.fields()`; narrow it at runtime.
+ */
+export const getUploadedFiles = (req: Request): Express.Multer.File[] | undefined =>
+    Array.isArray(req.files) ? req.files : undefined;
+
 // For backward compatibility
 export const handleUpload = createUploadMiddleware();

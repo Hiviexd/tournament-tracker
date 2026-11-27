@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import Ticket from "../models/ticketModel";
+import { getUploadedFiles } from "../middlewares/upload";
 import Message from "../models/messageModel";
 import User from "../models/userModel";
 import { IUser } from "@tc/types/User";
@@ -170,7 +171,7 @@ class TicketsController {
         const author = res.locals!.user!;
         const { title, message, type, assignedGroup, targetUserId, targetTournamentName, targetTournamentLink } =
             req.body;
-        const files = req.files;
+        const files = getUploadedFiles(req);
 
         // Rate limiting check - prevent creating multiple tickets/reports of the same type within an hour
         const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000); // 1 hour ago
@@ -310,7 +311,7 @@ class TicketsController {
         const { ticketId } = req.params;
         const { content } = req.body;
         const isNote = req.body.isNote === "true" || req.body.isNote === false;
-        const files = req.files;
+        const files = getUploadedFiles(req);
 
         const ticket = await Ticket.findById(ticketId).populate(DEFAULT_POPULATE).orFail();
         const senderIsTicketAuthor = ticket.author._id.equals(currentUser._id);

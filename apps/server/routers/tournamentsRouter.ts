@@ -1,4 +1,3 @@
-// @ts-nocheck
 import express from "express";
 import TournamentsController from "../controllers/TournamentsController";
 import auth from "../middlewares/auth";

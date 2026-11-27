@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Router } from "express";
 import auth from "../middlewares/auth";
 import { requireScopes } from "../middlewares/authenticateRequest";
@@ -10,7 +9,7 @@ const beatmapsRouter = Router();
 beatmapsRouter.post(
     "/check",
     (req, res) => deprecate(req, res, { newRoute: "/compliance/validate" }),
-    requireScopes(["beatmaps:read"]),
+    requireScopes(["compliance:read"]),
     auth.isLoggedIn,
     BeatmapsController.checkMappoolCompliance,
 );

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Router } from "express";
 import TemplatesController from "../controllers/TemplatesController";
 import auth from "../middlewares/auth";

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Router } from "express";
 import ChecklistController from "../controllers/ChecklistController";
 import auth from "../middlewares/auth";

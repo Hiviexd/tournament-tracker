@@ -1,4 +1,3 @@
-// @ts-nocheck
 import express from "express";
 import AuthController from "../controllers/AuthController";
 import { csrfTokenFetchLimiter } from "../middlewares/rateLimiter";

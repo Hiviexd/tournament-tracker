@@ -1,4 +1,5 @@
 import Voting from "../models/votingModel";
+import { getUploadedFiles } from "../middlewares/upload";
 import Vote from "../models/voteModel";
 import { VotingQueryParams, VOTING_CATEGORIES, SANCTION_BAN_TYPES } from "@tc/types/Voting";
 import { DiscordRoleName } from "@tc/types/NotificationJob";
@@ -157,7 +158,7 @@ class VotingsController {
             sanctionType,
             sanctionPost,
         } = req.body;
-        const files = req.files;
+        const files = getUploadedFiles(req);
 
         const author = res.locals!.user!;
 

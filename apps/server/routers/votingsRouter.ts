@@ -1,4 +1,3 @@
-// @ts-nocheck
 import express from "express";
 import VotingsController from "../controllers/VotingsController";
 import auth from "../middlewares/auth";

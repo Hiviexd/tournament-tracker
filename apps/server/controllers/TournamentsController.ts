@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { Types } from "mongoose";
 import Tournament from "../models/tournamentModel";
+import { getUploadedFiles } from "../middlewares/upload";
 import UserService from "../services/UserService";
 import { WITH_DELETED, deletedVisibility, restoreDeleted, softDelete } from "../plugins/softDeletePlugin";
 import {
@@ -1401,7 +1402,7 @@ class TournamentsController {
     /** POST upload badges */
     public async uploadBadges(req: Request, res: Response) {
         const tournamentId = req.params.tournamentId;
-        const files = req.files;
+        const files = getUploadedFiles(req);
         const currentUser = res.locals!.user!;
 
         const tournament = await Tournament.findById(tournamentId).populate(defaultPopulate).orFail();
@@ -1684,7 +1685,7 @@ class TournamentsController {
     public async createNote(req: Request, res: Response) {
         const tournamentId = req.params.tournamentId;
         const currentUser = res.locals!.user!;
-        const files = req.files;
+        const files = getUploadedFiles(req);
 
         const { content } = req.body;
 

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import express from "express";
 import controller from "../controllers/ArticlesController";
 import auth from "../middlewares/auth";

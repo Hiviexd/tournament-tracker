@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Router } from "express";
 import quotesController from "../controllers/QuotesController";
 import auth from "../middlewares/auth";

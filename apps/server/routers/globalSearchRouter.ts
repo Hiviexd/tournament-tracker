@@ -1,4 +1,3 @@
-// @ts-nocheck
 import express from "express";
 import GlobalSearchController from "../controllers/GlobalSearchController";
 import auth from "../middlewares/auth";

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Router } from "express";
 import InfringementsController from "../controllers/InfringementsController";
 import auth from "../middlewares/auth";
