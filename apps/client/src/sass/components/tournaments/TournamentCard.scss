@@ -4,30 +4,36 @@
     transition: transform 0.2s ease;
     overflow: hidden;
 
+    --scrim: var(--mantine-color-primary-11);
+
     &:hover {
         transform: translateY(-4px);
     }
 
     &-banner {
         position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        inset: 0;
         background-image: var(--banner-url);
         background-size: cover;
         background-position: center;
-        filter: brightness(1.1);
+        filter: saturate(0.9) brightness(0.9);
         opacity: var(--banner-opacity, 1);
+        transition: opacity 0.3s ease;
         z-index: 0;
 
+        // Flat dimming over the whole banner
         &::after {
             content: "";
             position: absolute;
             inset: 0;
             z-index: 1;
-            background: linear-gradient(90deg, var(--mantine-color-primary-11) 10%, transparent 200%);
+            background: color-mix(in srgb, var(--scrim) 80%, transparent);
+            transition: opacity 0.3s ease;
         }
+    }
+
+    &:hover &-banner::after {
+        opacity: 0.9;
     }
 
     &-content {
