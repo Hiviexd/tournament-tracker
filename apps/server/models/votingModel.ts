@@ -43,6 +43,7 @@ const VotingSchema = new Schema<IVoting>(
         sanctionAppliedAt: { type: Date },
         sanctionAnnouncementChannelId: { type: Number },
         sanctionAnnouncementSentCount: { type: Number },
+        sanctionFollowUpSentAt: { type: Date },
     },
     { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } },
 );

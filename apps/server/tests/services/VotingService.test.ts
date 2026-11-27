@@ -418,6 +418,12 @@ describe("VotingService.censorVotingForNonCommittee", () => {
             toObject: () => ({
                 description: "private notes",
                 sanctionPost: "official reason",
+                sanctionType: "tournament",
+                sanctionAppliedAt: new Date("2026-11-20T00:00:00Z"),
+                sanctionInfringementIds: ["infringement"],
+                sanctionAnnouncementChannelId: 123,
+                sanctionAnnouncementSentCount: 2,
+                sanctionFollowUpSentAt: new Date("2026-11-23T00:00:00Z"),
                 attachments: [{}],
                 abstainedUsers: [{}],
                 votes: [{ comment: "secret", author: {} }],
@@ -434,6 +440,12 @@ describe("VotingService.censorVotingForNonCommittee", () => {
 
         expect(publicVoting.description).toBe("");
         expect(publicVoting.sanctionPost).toBeUndefined();
+        expect(publicVoting.sanctionInfringementIds).toBeUndefined();
+        expect(publicVoting.sanctionAnnouncementChannelId).toBeUndefined();
+        expect(publicVoting.sanctionAnnouncementSentCount).toBeUndefined();
+        expect(publicVoting.sanctionFollowUpSentAt).toBeUndefined();
+        expect(publicVoting.sanctionType).toBeUndefined();
+        expect(publicVoting.sanctionAppliedAt).toBeUndefined();
         expect(publicVoting.targetUsers?.[0]?.infringements).toBeUndefined();
         expect(publicVoting.targetUsers?.[0]?.activeInfringement).toBeUndefined();
         expect(publicVoting.targetUsers?.[0]?.latestAction).toBeUndefined();

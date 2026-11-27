@@ -64,6 +64,12 @@ class VotingService {
         publicVoting.author = undefined;
         publicVoting.description = "";
         publicVoting.sanctionPost = undefined;
+        publicVoting.sanctionType = undefined;
+        publicVoting.sanctionAppliedAt = undefined;
+        publicVoting.sanctionInfringementIds = undefined;
+        publicVoting.sanctionAnnouncementChannelId = undefined;
+        publicVoting.sanctionAnnouncementSentCount = undefined;
+        publicVoting.sanctionFollowUpSentAt = undefined;
         publicVoting.attachments = [];
         publicVoting.abstainedUsers = [];
         publicVoting.votes = publicVoting.votes.map((vote) => ({
@@ -617,12 +623,14 @@ class VotingService {
         voting.sanctionAppliedAt = undefined;
         voting.sanctionAnnouncementChannelId = undefined;
         voting.sanctionAnnouncementSentCount = undefined;
+        voting.sanctionFollowUpSentAt = undefined;
         await voting.updateOne({
             $unset: {
                 sanctionInfringementIds: 1,
                 sanctionAppliedAt: 1,
                 sanctionAnnouncementChannelId: 1,
                 sanctionAnnouncementSentCount: 1,
+                sanctionFollowUpSentAt: 1,
             },
         });
 

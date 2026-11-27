@@ -109,6 +109,7 @@ export interface IVoting extends ISoftDeletable {
     sanctionAppliedAt?: Date;
     sanctionAnnouncementChannelId?: number;
     sanctionAnnouncementSentCount?: number;
+    sanctionFollowUpSentAt?: Date;
 
     // virtuals
     deadline: Date;

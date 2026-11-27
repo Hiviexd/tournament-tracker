@@ -320,6 +320,7 @@ describe("VotingService.undoSanction", () => {
                 sanctionAppliedAt: 1,
                 sanctionAnnouncementChannelId: 1,
                 sanctionAnnouncementSentCount: 1,
+                sanctionFollowUpSentAt: 1,
             },
         });
     });
