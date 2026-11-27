@@ -113,7 +113,6 @@ export default class DiscordUtils {
         try {
             await axios.post(url, {
                 username: config.discord.username,
-                avatar_url: config.discord.avatar_url,
                 embeds: [errorEmbed.build()],
                 content,
             });

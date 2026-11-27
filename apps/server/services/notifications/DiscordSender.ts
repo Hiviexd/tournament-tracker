@@ -79,7 +79,6 @@ class DiscordSender {
                       webhookUrl,
                       {
                           username: config.discord.username,
-                          avatar_url: config.discord.avatar_url,
                           embeds: payload.embeds,
                           content: this.buildContent(payload),
                           flags,

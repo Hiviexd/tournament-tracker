@@ -27,7 +27,6 @@ export const configSchema = z.object({
     }),
     discord: z.object({
         username: z.string(),
-        avatar_url: z.string(),
         roles: z.object({
             tournament: z.string(),
             contest: z.string(),
