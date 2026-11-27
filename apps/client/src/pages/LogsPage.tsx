@@ -1,4 +1,7 @@
-import { Stack, Group, Pagination, Card, Skeleton, Text } from "@mantine/core";
+import { Stack, Card, Skeleton, Text, Table, ScrollArea } from "@mantine/core";
+import { PAGE_SIZES } from "@tc/types/Pagination";
+import PaginatedListing from "../components/common/PaginatedListing";
+import { repeatSkeleton, textLineHeight } from "../components/common/skeletonUtils";
 import { useLogs } from "../hooks/useLogs";
 import { LogCategory, LOG_CATEGORIES } from "@tc/types/Log";
 import { useQueryStates, parseAsString, parseAsInteger } from "nuqs";
@@ -9,17 +12,42 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { PageSection, PageSections } from "../components/common/PageSection";
 
 function LogsLoadingState() {
+    const line = textLineHeight("sm");
     return (
-        <Stack gap="md">
-            {
-                <Card shadow="sm" p="lg">
-                    <Skeleton height={32} width="100%" mb="lg" />
-                    {[...Array(10)].map((_, index) => (
-                        <Skeleton key={index} height={24} width="100%" mb="xs" />
-                    ))}
-                </Card>
-            }
-        </Stack>
+        <Card shadow="sm" p="lg">
+            <ScrollArea>
+                <Table miw={800}>
+                    <Table.Thead>
+                        <Table.Tr>
+                            <Table.Th w={160}>Date</Table.Th>
+                            <Table.Th w={30} p={0}></Table.Th>
+                            <Table.Th w={150}>User</Table.Th>
+                            <Table.Th w={120}>Category</Table.Th>
+                            <Table.Th>Action</Table.Th>
+                        </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                        {repeatSkeleton(PAGE_SIZES.logs, (i) => (
+                            <Table.Tr key={i}>
+                                <Table.Td>
+                                    <Skeleton height={line} width={90} />
+                                </Table.Td>
+                                <Table.Td p={0} />
+                                <Table.Td>
+                                    <Skeleton height={line} width={100} />
+                                </Table.Td>
+                                <Table.Td>
+                                    <Skeleton height={line} width={80} />
+                                </Table.Td>
+                                <Table.Td>
+                                    <Skeleton height={line} width={`${50 + (i % 4) * 10}%`} />
+                                </Table.Td>
+                            </Table.Tr>
+                        ))}
+                    </Table.Tbody>
+                </Table>
+            </ScrollArea>
+        </Card>
     );
 }
 
@@ -107,21 +135,16 @@ export default function LogsPage() {
             </PageSection>
 
             <PageSection>
-                <Stack gap="md">
-                    {isLoading ? (
-                        <LogsLoadingState />
-                    ) : !data || data.logs.length === 0 ? (
-                        <LogsEmptyState hasError={!!error} />
-                    ) : (
-                        <LogsTable logs={data.logs} />
-                    )}
-
-                    {data && data.pages > 1 && (
-                        <Group justify="center" mt="xs">
-                            <Pagination value={queryState.page} onChange={handlePageChange} total={data.pages} />
-                        </Group>
-                    )}
-                </Stack>
+                <PaginatedListing
+                    page={queryState.page}
+                    onPageChange={handlePageChange}
+                    pages={data?.pages}
+                    isLoading={isLoading}
+                    isEmpty={!data || data.logs.length === 0}
+                    skeleton={<LogsLoadingState />}
+                    empty={<LogsEmptyState hasError={!!error} />}>
+                    {data && <LogsTable logs={data.logs} />}
+                </PaginatedListing>
             </PageSection>
         </PageSections>
     );

@@ -8,7 +8,10 @@ import { useQueryStates, parseAsString, parseAsInteger, parseAsBoolean } from "n
 
 // Mantine
 import { useDisclosure } from "@mantine/hooks";
-import { Card, Stack, Group, Pagination, Text, Button, Skeleton } from "@mantine/core";
+import { Card, Stack, Group, Text, Button, Skeleton } from "@mantine/core";
+import { PAGE_SIZES } from "@tc/types/Pagination";
+import PaginatedListing from "../components/common/PaginatedListing";
+import { headingLineHeight, repeatSkeleton, textLineHeight } from "../components/common/skeletonUtils";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 // Components
@@ -25,11 +28,17 @@ import { PageSection, PageSections } from "../components/common/PageSection";
 function VotingListLoadingState() {
     return (
         <Stack gap="md">
-            {[1, 2, 3].map((i) => (
-                <Card key={i} shadow="sm" p="lg">
-                    <Skeleton height={24} width="40%" mb="xs" />
-                    <Skeleton height={16} width="20%" mb="lg" />
-                    <Skeleton height={16} width="70%" />
+            {repeatSkeleton(PAGE_SIZES.votings, (i) => (
+                <Card key={i} shadow="sm" p="lg" radius="md">
+                    <Stack gap={0} mb="xs">
+                        <Skeleton height={headingLineHeight(4)} width="40%" />
+                        <Skeleton height={textLineHeight("sm")} width="25%" />
+                    </Stack>
+                    <Group gap="xs" mt="md">
+                        <Skeleton height={20} width={40} radius="xl" />
+                        <Skeleton height={20} width={40} radius="xl" />
+                        <Skeleton height={20} width={70} radius="xl" />
+                    </Group>
                 </Card>
             ))}
         </Stack>
@@ -161,26 +170,21 @@ export default function VotingListPage() {
 
             {/* Content area */}
             <PageSection>
-                <Stack gap="md">
-                    {isLoading ? (
-                        <VotingListLoadingState />
-                    ) : !data || data.votings.length === 0 ? (
-                        <VotingListEmptyState hasError={!!error} showCommitteeHint={!!user?.isCommittee} />
-                    ) : (
-                        <Stack gap="md">
-                            {data.votings.map((voting: IVoting) => (
-                                <VotingCard key={voting.id} voting={voting} />
-                            ))}
-                        </Stack>
-                    )}
-
-                    {/* Pagination */}
-                    {!isLoading && data && data.pages > 1 && (
-                        <Group justify="center" mt="xs">
-                            <Pagination value={queryState.page} onChange={handlePageChange} total={data.pages} />
-                        </Group>
-                    )}
-                </Stack>
+                <PaginatedListing
+                    page={queryState.page}
+                    onPageChange={handlePageChange}
+                    pages={data?.pages}
+                    isLoading={isLoading}
+                    isEmpty={!data || data.votings.length === 0}
+                    skeleton={<VotingListLoadingState />}
+                    empty={<VotingListEmptyState hasError={!!error} showCommitteeHint={!!user?.isCommittee} />}
+                    placement="bottom">
+                    <Stack gap="md">
+                        {data?.votings.map((voting: IVoting) => (
+                            <VotingCard key={voting.id} voting={voting} />
+                        ))}
+                    </Stack>
+                </PaginatedListing>
             </PageSection>
         </PageSections>
     );

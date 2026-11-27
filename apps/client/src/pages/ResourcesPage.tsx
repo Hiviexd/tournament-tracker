@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { Stack, SimpleGrid, Group, Pagination, Text, Skeleton, Card, Alert } from "@mantine/core";
+import { Stack, SimpleGrid, Group, Text, Skeleton, Card, Alert } from "@mantine/core";
+import { PAGE_SIZES } from "@tc/types/Pagination";
+import PaginatedListing from "../components/common/PaginatedListing";
+import { headingLineHeight, repeatSkeleton, textLineHeight } from "../components/common/skeletonUtils";
 import { useDisclosure } from "@mantine/hooks";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQueryStates, parseAsString, parseAsInteger } from "nuqs";
@@ -20,16 +23,17 @@ import { PageSection, PageSections } from "../components/common/PageSection";
 function ResourcesLoadingState() {
     return (
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
-            {[1, 2, 3, 4].map((i) => (
+            {repeatSkeleton(PAGE_SIZES.resources, (i) => (
                 <Card key={i} padding="lg" radius="md" className="hover-card">
-                    <Stack gap="md">
-                        <Group>
-                            <Skeleton height={24} circle />
-                            <Skeleton height={24} width="60%" />
-                        </Group>
-                        <Skeleton height={30} />
-                        <Skeleton height={20} width="40%" />
+                    <Group mb="xs" wrap="nowrap">
+                        <Skeleton height={20} circle />
+                        <Skeleton height={headingLineHeight(4)} width="60%" />
+                    </Group>
+                    <Stack gap={0} mb="xs">
+                        <Skeleton height={textLineHeight("sm")} />
+                        <Skeleton height={textLineHeight("sm")} width="70%" />
                     </Stack>
+                    <Skeleton height={textLineHeight("xs")} width={120} />
                 </Card>
             ))}
         </SimpleGrid>
@@ -168,44 +172,26 @@ export default function ResourcesPage() {
             </PageSection>
 
             <PageSection>
-                {isLoading ? (
-                    <ResourcesLoadingState />
-                ) : !data || data.resources.length === 0 ? (
-                    <ResourcesEmptyState />
-                ) : (
-                    <Stack gap="md">
-                        {data.pagination.total > 1 && (
-                            <Group justify="center" my="xs">
-                                <Pagination
-                                    value={queryState.page}
-                                    onChange={handlePageChange}
-                                    total={data.pagination.total}
-                                />
-                            </Group>
-                        )}
-
-                        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
-                            {data.resources.map((resource) => (
-                                <ResourcesCard
-                                    key={resource._id}
-                                    resource={resource}
-                                    onEdit={user?.isCommittee ? handleEditResource : undefined}
-                                    onRestore={handleRestoreResource}
-                                />
-                            ))}
-                        </SimpleGrid>
-
-                        {data.pagination.total > 1 && (
-                            <Group justify="center" mt="xs">
-                                <Pagination
-                                    value={queryState.page}
-                                    onChange={handlePageChange}
-                                    total={data.pagination.total}
-                                />
-                            </Group>
-                        )}
-                    </Stack>
-                )}
+                <PaginatedListing
+                    page={queryState.page}
+                    onPageChange={handlePageChange}
+                    pages={data?.pagination.total}
+                    isLoading={isLoading}
+                    isEmpty={!data || data.resources.length === 0}
+                    placement="bottom"
+                    skeleton={<ResourcesLoadingState />}
+                    empty={<ResourcesEmptyState />}>
+                    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+                        {data?.resources.map((resource) => (
+                            <ResourcesCard
+                                key={resource._id}
+                                resource={resource}
+                                onEdit={user?.isCommittee ? handleEditResource : undefined}
+                                onRestore={handleRestoreResource}
+                            />
+                        ))}
+                    </SimpleGrid>
+                </PaginatedListing>
 
                 <ResourcesCreateModal opened={createOpened} onClose={closeCreate} defaultType={type} />
 

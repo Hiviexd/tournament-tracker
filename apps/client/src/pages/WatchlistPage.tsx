@@ -1,6 +1,7 @@
 import { DISCORD_SERVER_ID } from "../constants";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Stack, Button, Group, Pagination } from "@mantine/core";
+import { Stack, Button } from "@mantine/core";
+import PaginatedListing from "../components/common/PaginatedListing";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQueryStates, parseAsString, parseAsInteger } from "nuqs";
 import { useWatchlist } from "../hooks/useInfringements";
@@ -91,7 +92,6 @@ export default function WatchlistPage() {
 
     const { data, isLoading, error } = useWatchlist(apiParams);
     const users = data?.users ?? [];
-    const totalPages = data?.pages ?? 0;
 
     useEffect(() => {
         if (data && queryState.page > data.pages && data.pages > 0) {
@@ -119,45 +119,28 @@ export default function WatchlistPage() {
             </PageSection>
 
             <PageSection>
-                <Stack gap="md">
-                    {isLoading ? (
-                        <WatchlistTableSkeleton />
-                    ) : !users.length ? (
+                <PaginatedListing
+                    page={queryState.page}
+                    onPageChange={(page) => setQueryState({ page })}
+                    pages={data?.pages}
+                    isLoading={isLoading}
+                    isEmpty={!users.length}
+                    skeleton={<WatchlistTableSkeleton />}
+                    empty={
                         <EmptyState
                             icon="user-shield"
                             title="No users found"
                             description={error ? "Try refreshing the page" : "Try adjusting your filters"}
                         />
-                    ) : (
-                        <>
-                            {totalPages > 1 && (
-                                <Group justify="center">
-                                    <Pagination
-                                        value={queryState.page}
-                                        onChange={(page) => setQueryState({ page })}
-                                        total={totalPages}
-                                    />
-                                </Group>
-                            )}
-                            <WatchlistTable
-                                users={users}
-                                onUserSelect={handleUserSelect}
-                                getDiscordThreadLink={getDiscordThreadLink}
-                            />
-                            {totalPages > 1 && (
-                                <Group justify="center">
-                                    <Pagination
-                                        value={queryState.page}
-                                        onChange={(page) => setQueryState({ page })}
-                                        total={totalPages}
-                                    />
-                                </Group>
-                            )}
-                        </>
-                    )}
+                    }>
+                    <WatchlistTable
+                        users={users}
+                        onUserSelect={handleUserSelect}
+                        getDiscordThreadLink={getDiscordThreadLink}
+                    />
+                </PaginatedListing>
 
-                    <InfringementCreateModal opened={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} />
-                </Stack>
+                <InfringementCreateModal opened={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} />
             </PageSection>
         </PageSections>
     );

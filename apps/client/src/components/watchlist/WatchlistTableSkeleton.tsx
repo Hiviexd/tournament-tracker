@@ -1,4 +1,6 @@
 import { Card, ScrollArea, Table, Skeleton, Group, Stack } from "@mantine/core";
+import { repeatSkeleton } from "../common/skeletonUtils";
+import { WATCHLIST_PAGE_SIZE } from "./watchlistUtils";
 
 export default function WatchlistTableSkeleton() {
     return (
@@ -15,7 +17,7 @@ export default function WatchlistTableSkeleton() {
                         </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
-                        {Array.from({ length: 10 }).map((_, i) => (
+                        {repeatSkeleton(WATCHLIST_PAGE_SIZE, (i) => (
                             <Table.Tr key={i}>
                                 <Table.Td>
                                     <Group gap="sm" wrap="nowrap" align="center">

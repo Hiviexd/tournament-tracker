@@ -3,7 +3,10 @@ import { useLocation } from "react-router-dom";
 import { useTickets } from "../hooks/useTickets";
 import { UserGroup, USER_GROUPS } from "@tc/types/User";
 import { ITicket } from "@tc/types/Ticket";
-import { Stack, Card, SimpleGrid, Group, Pagination, Text, Skeleton } from "@mantine/core";
+import { Stack, Card, SimpleGrid, Group, Text, Skeleton } from "@mantine/core";
+import { PAGE_SIZES } from "@tc/types/Pagination";
+import PaginatedListing from "../components/common/PaginatedListing";
+import { repeatSkeleton, textLineHeight } from "../components/common/skeletonUtils";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQueryStates, parseAsString, parseAsInteger, parseAsBoolean } from "nuqs";
 import TicketCard from "../components/tickets/TicketCard";
@@ -16,8 +19,8 @@ import { PageSection, PageSections } from "../components/common/PageSection";
 
 function TicketsListLoadingState() {
     return (
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-            {Array.from({ length: 12 }).map((_, i) => (
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+            {repeatSkeleton(PAGE_SIZES.tickets, (i) => (
                 <Card
                     key={i}
                     shadow="sm"
@@ -27,16 +30,16 @@ function TicketsListLoadingState() {
                     style={{
                         "--card-status-color": "var(--mantine-color-primary-6)",
                     }}>
-                    <Stack gap="md" justify="space-between" style={{ height: "100%" }}>
+                    <Stack gap="md" justify="space-between" h="100%">
                         <Stack gap="xs">
-                            <Skeleton height={24} width="80%" />
-                            <Skeleton height={16} width={120} />
+                            <Skeleton height={textLineHeight("lg")} width="80%" />
+                            <Skeleton height={textLineHeight("sm")} width={160} />
                         </Stack>
-                        <Group mt="auto">
-                            <Skeleton height={22} width={40} radius="xl" />
-                            <Skeleton height={22} width={40} radius="xl" />
-                            <Skeleton height={22} width={40} radius="xl" />
-                            <Skeleton height={22} width={80} radius="xl" />
+                        <Group gap="xs" mt="auto">
+                            <Skeleton height={20} width={40} radius="xl" />
+                            <Skeleton height={20} width={40} radius="xl" />
+                            <Skeleton height={20} width={40} radius="xl" />
+                            <Skeleton height={20} width={80} radius="xl" />
                         </Group>
                     </Stack>
                 </Card>
@@ -178,29 +181,27 @@ export default function TicketsListPage() {
             </PageSection>
 
             <PageSection>
-                {isLoading ? (
-                    <TicketsListLoadingState />
-                ) : !data || data.tickets.length === 0 ? (
-                    <TicketsListEmptyState
-                        type={type}
-                        hasError={!!error}
-                        showAdjustFilters={type === "ticket" || !!user?.isCommittee}
-                    />
-                ) : (
-                    <Stack gap="md">
-                        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
-                            {data.tickets.map((ticket: ITicket) => (
-                                <TicketCard key={ticket.id} ticket={ticket} />
-                            ))}
-                        </SimpleGrid>
-
-                        {data.pages > 1 && (
-                            <Group justify="center" mt="xs">
-                                <Pagination value={queryState.page} onChange={handlePageChange} total={data.pages} />
-                            </Group>
-                        )}
-                    </Stack>
-                )}
+                <PaginatedListing
+                    page={queryState.page}
+                    onPageChange={handlePageChange}
+                    pages={data?.pages}
+                    isLoading={isLoading}
+                    isEmpty={!data || data.tickets.length === 0}
+                    placement="bottom"
+                    skeleton={<TicketsListLoadingState />}
+                    empty={
+                        <TicketsListEmptyState
+                            type={type}
+                            hasError={!!error}
+                            showAdjustFilters={type === "ticket" || !!user?.isCommittee}
+                        />
+                    }>
+                    <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+                        {data?.tickets.map((ticket: ITicket) => (
+                            <TicketCard key={ticket.id} ticket={ticket} />
+                        ))}
+                    </SimpleGrid>
+                </PaginatedListing>
             </PageSection>
         </PageSections>
     );

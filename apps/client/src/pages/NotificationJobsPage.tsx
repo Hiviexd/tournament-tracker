@@ -1,16 +1,7 @@
-import {
-    Badge,
-    Card,
-    Group,
-    Pagination,
-    ScrollArea,
-    SimpleGrid,
-    Skeleton,
-    Stack,
-    Table,
-    Tabs,
-    Text,
-} from "@mantine/core";
+import { PAGE_SIZES } from "@tc/types/Pagination";
+import PaginatedListing from "../components/common/PaginatedListing";
+import { repeatSkeleton, textLineHeight } from "../components/common/skeletonUtils";
+import { Badge, Card, Group, ScrollArea, SimpleGrid, Skeleton, Stack, Table, Tabs, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { parseAsString, parseAsInteger, useQueryStates } from "nuqs";
 import { useNotificationJobsListing, useNotificationQueueStats } from "../hooks/useDebug";
@@ -57,32 +48,47 @@ function StatsLoadingState() {
 function JobsLoadingState() {
     return (
         <Stack gap="md">
-            <Skeleton height={14} width={220} />
-            <Card shadow="sm" p="md">
-                <Stack gap="sm">
-                    <Group grow>
-                        <Skeleton height={14} />
-                        <Skeleton height={14} />
-                        <Skeleton height={14} />
-                        <Skeleton height={14} />
-                        <Skeleton height={14} />
-                        <Skeleton height={14} />
-                    </Group>
-                    {Array.from({ length: 10 }).map((_, index) => (
-                        <Group key={`row-${index}`} grow>
-                            <Skeleton height={20} />
-                            <Skeleton height={20} />
-                            <Skeleton height={20} />
-                            <Skeleton height={20} />
-                            <Skeleton height={20} />
-                            <Skeleton height={20} />
-                        </Group>
-                    ))}
-                </Stack>
+            <Skeleton height={textLineHeight("sm")} width={180} />
+            <Card shadow="sm" p="lg">
+                <ScrollArea>
+                    <Table miw={900}>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Provider</Table.Th>
+                                <Table.Th>Kind</Table.Th>
+                                <Table.Th>Status</Table.Th>
+                                <Table.Th>Attempts</Table.Th>
+                                <Table.Th>HTTP</Table.Th>
+                                <Table.Th>Updated</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {repeatSkeleton(PAGE_SIZES.notificationJobs, (i) => (
+                                <Table.Tr key={i}>
+                                    <Table.Td>
+                                        <Skeleton height={20} width={70} radius="xl" />
+                                    </Table.Td>
+                                    <Table.Td>
+                                        <Skeleton height={textLineHeight("sm")} width={140} />
+                                    </Table.Td>
+                                    <Table.Td>
+                                        <Skeleton height={20} width={70} radius="xl" />
+                                    </Table.Td>
+                                    <Table.Td>
+                                        <Skeleton height={20} width={40} radius="xl" />
+                                    </Table.Td>
+                                    <Table.Td>
+                                        <Skeleton height={20} width={40} radius="xl" />
+                                    </Table.Td>
+                                    <Table.Td>
+                                        <Skeleton height={20} width={90} radius="xl" />
+                                    </Table.Td>
+                                </Table.Tr>
+                            ))}
+                        </Table.Tbody>
+                    </Table>
+                </ScrollArea>
             </Card>
-            <Group justify="center">
-                <Skeleton height={30} width={220} />
-            </Group>
         </Stack>
     );
 }
@@ -170,8 +176,6 @@ export default function NotificationJobsPage() {
     );
 
     const jobs = listingData?.jobs || [];
-    const currentPage = listingData?.page || 1;
-    const totalPages = listingData?.pages || 1;
 
     const filters: NotificationJobFiltersValues = {
         kind: queryState.kind,
@@ -232,94 +236,94 @@ export default function NotificationJobsPage() {
 
             <PageSection>
                 {queryState.tab === "jobs" && (
-                    <Stack gap="md">
-                        {isListingLoading ? (
-                            <JobsLoadingState />
-                        ) : listingError ? (
-                            <EmptyState
-                                icon="triangle-exclamation"
-                                title="Failed to load notification jobs"
-                                description="Try refreshing the page."
-                            />
-                        ) : jobs.length === 0 ? (
-                            <EmptyState icon="bell" title="No jobs found" description="Try adjusting your filters." />
-                        ) : (
-                            <Stack gap="md">
-                                <Text size="sm" c="dimmed">
-                                    Showing {jobs.length} of {listingData?.total || jobs.length} jobs
-                                </Text>
-                                <Card shadow="sm" p="lg">
-                                    <ScrollArea>
-                                        <Table miw={900} highlightOnHover>
-                                            <Table.Thead>
-                                                <Table.Tr>
-                                                    <Table.Th>Provider</Table.Th>
-                                                    <Table.Th>Kind</Table.Th>
-                                                    <Table.Th>Status</Table.Th>
-                                                    <Table.Th>Attempts</Table.Th>
-                                                    <Table.Th>HTTP</Table.Th>
-                                                    <Table.Th>Updated</Table.Th>
+                    <PaginatedListing
+                        page={queryState.page}
+                        onPageChange={(page) => setQueryState({ page })}
+                        pages={listingData?.pages}
+                        isLoading={isListingLoading}
+                        isEmpty={!!listingError || jobs.length === 0}
+                        skeleton={<JobsLoadingState />}
+                        empty={
+                            listingError ? (
+                                <EmptyState
+                                    icon="triangle-exclamation"
+                                    title="Failed to load notification jobs"
+                                    description="Try refreshing the page."
+                                />
+                            ) : (
+                                <EmptyState
+                                    icon="bell"
+                                    title="No jobs found"
+                                    description="Try adjusting your filters."
+                                />
+                            )
+                        }>
+                        <Stack gap="md">
+                            <Text size="sm" c="dimmed">
+                                Showing {jobs.length} of {listingData?.total || jobs.length} jobs
+                            </Text>
+                            <Card shadow="sm" p="lg">
+                                <ScrollArea>
+                                    <Table miw={900} highlightOnHover>
+                                        <Table.Thead>
+                                            <Table.Tr>
+                                                <Table.Th>Provider</Table.Th>
+                                                <Table.Th>Kind</Table.Th>
+                                                <Table.Th>Status</Table.Th>
+                                                <Table.Th>Attempts</Table.Th>
+                                                <Table.Th>HTTP</Table.Th>
+                                                <Table.Th>Updated</Table.Th>
+                                            </Table.Tr>
+                                        </Table.Thead>
+                                        <Table.Tbody>
+                                            {jobs.map((job) => (
+                                                <Table.Tr
+                                                    key={job.id || job._id}
+                                                    style={{ cursor: "pointer" }}
+                                                    onClick={() => setSelectedJob(job)}>
+                                                    <Table.Td>
+                                                        <Badge
+                                                            color={job.provider === "discord" ? "info" : "pink"}
+                                                            variant="light">
+                                                            {job.provider}
+                                                        </Badge>
+                                                    </Table.Td>
+                                                    <Table.Td>{job.kind}</Table.Td>
+                                                    <Table.Td>
+                                                        <Badge
+                                                            color={
+                                                                job.status === "failed"
+                                                                    ? "danger"
+                                                                    : job.status === "sent"
+                                                                      ? "success"
+                                                                      : job.status === "processing"
+                                                                        ? "info"
+                                                                        : "yellow"
+                                                            }
+                                                            variant="light">
+                                                            {job.status}
+                                                        </Badge>
+                                                    </Table.Td>
+                                                    <Table.Td>
+                                                        <AttemptsBadge
+                                                            attempts={job.attempts}
+                                                            maxAttempts={job.maxAttempts}
+                                                        />
+                                                    </Table.Td>
+                                                    <Table.Td>
+                                                        <HttpStatusBadge statusCode={job.lastHttpStatus} />
+                                                    </Table.Td>
+                                                    <Table.Td>
+                                                        <DateBadge date={new Date(job.updatedAt)} staticColor />
+                                                    </Table.Td>
                                                 </Table.Tr>
-                                            </Table.Thead>
-                                            <Table.Tbody>
-                                                {jobs.map((job) => (
-                                                    <Table.Tr
-                                                        key={job.id || job._id}
-                                                        style={{ cursor: "pointer" }}
-                                                        onClick={() => setSelectedJob(job)}>
-                                                        <Table.Td>
-                                                            <Badge
-                                                                color={job.provider === "discord" ? "info" : "pink"}
-                                                                variant="light">
-                                                                {job.provider}
-                                                            </Badge>
-                                                        </Table.Td>
-                                                        <Table.Td>{job.kind}</Table.Td>
-                                                        <Table.Td>
-                                                            <Badge
-                                                                color={
-                                                                    job.status === "failed"
-                                                                        ? "danger"
-                                                                        : job.status === "sent"
-                                                                          ? "success"
-                                                                          : job.status === "processing"
-                                                                            ? "info"
-                                                                            : "yellow"
-                                                                }
-                                                                variant="light">
-                                                                {job.status}
-                                                            </Badge>
-                                                        </Table.Td>
-                                                        <Table.Td>
-                                                            <AttemptsBadge
-                                                                attempts={job.attempts}
-                                                                maxAttempts={job.maxAttempts}
-                                                            />
-                                                        </Table.Td>
-                                                        <Table.Td>
-                                                            <HttpStatusBadge statusCode={job.lastHttpStatus} />
-                                                        </Table.Td>
-                                                        <Table.Td>
-                                                            <DateBadge date={new Date(job.updatedAt)} staticColor />
-                                                        </Table.Td>
-                                                    </Table.Tr>
-                                                ))}
-                                            </Table.Tbody>
-                                        </Table>
-                                    </ScrollArea>
-                                </Card>
-                                {totalPages > 1 && (
-                                    <Group justify="center">
-                                        <Pagination
-                                            value={currentPage}
-                                            onChange={(page) => setQueryState({ page })}
-                                            total={totalPages}
-                                        />
-                                    </Group>
-                                )}
-                            </Stack>
-                        )}
-                    </Stack>
+                                            ))}
+                                        </Table.Tbody>
+                                    </Table>
+                                </ScrollArea>
+                            </Card>
+                        </Stack>
+                    </PaginatedListing>
                 )}
 
                 {queryState.tab === "stats" &&

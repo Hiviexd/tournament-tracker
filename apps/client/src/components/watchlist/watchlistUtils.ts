@@ -1,7 +1,8 @@
 import { InfringementType, IInfringement, TIME_BASED_TYPES } from "@tc/types/Infringement";
 import { IUser } from "@tc/types/User";
+import { PAGE_SIZES } from "@tc/types/Pagination";
 
-export const WATCHLIST_PAGE_SIZE = 20;
+export const WATCHLIST_PAGE_SIZE = PAGE_SIZES.watchlist;
 
 export function isTimeBasedType(i: IInfringement): boolean {
     return (i.isTimeBased ?? TIME_BASED_TYPES.includes(i.type)) === true;

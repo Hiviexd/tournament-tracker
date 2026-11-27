@@ -1,3 +1,4 @@
+import { PAGE_SIZES } from "@tc/types/Pagination";
 import { Request, Response } from "express";
 import { Types } from "mongoose";
 import Tournament from "../models/tournamentModel";
@@ -100,7 +101,7 @@ const defaultPopulate = [
     },
 ];
 
-const DEFAULT_LIMIT = 30;
+const DEFAULT_LIMIT = PAGE_SIZES.tournaments;
 
 const reviewerTypeMap = {
     tournament: "tc",

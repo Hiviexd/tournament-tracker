@@ -1,3 +1,4 @@
+import { PAGE_SIZES } from "@tc/types/Pagination";
 import Log from "../models/logModel";
 import User from "../models/userModel";
 import { LogQueryParams, LOG_CATEGORIES } from "@tc/types/Log";
@@ -11,7 +12,7 @@ const DEFAULT_POPULATE = [
     },
 ];
 
-const DEFAULT_LIMIT = 20;
+const DEFAULT_LIMIT = PAGE_SIZES.logs;
 
 class LogsController {
     /** GET logs listing */

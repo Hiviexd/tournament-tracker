@@ -1,3 +1,4 @@
+import { PAGE_SIZES } from "@tc/types/Pagination";
 import { Request, Response } from "express";
 import Resource from "../models/resourceModel";
 import LogService from "../services/LogService";
@@ -7,7 +8,7 @@ import { WITH_DELETED, deletedVisibility, restoreDeleted, softDelete } from "../
 
 const DEFAULT_POPULATE = [{ path: "author", select: "username osuId groups coverUrl country" }];
 
-const DEFAULT_LIMIT = 20;
+const DEFAULT_LIMIT = PAGE_SIZES.resources;
 
 class ResourcesController {
     /** GET resources listing with search and filters */

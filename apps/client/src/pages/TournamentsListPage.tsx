@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Stack, Group, Button, Card, Text, Pagination, Skeleton, Table, ScrollArea } from "@mantine/core";
+import { Stack, Group, Button, Card, Text, Skeleton, Table, ScrollArea } from "@mantine/core";
 import { useDisclosure, useIsFirstRender } from "@mantine/hooks";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -26,6 +26,9 @@ import { useQueryStates, parseAsString, parseAsInteger, parseAsBoolean } from "n
 import { useTournamentMassEdit } from "../hooks/useTournamentMassEdit";
 import { pickStringUnion } from "@tc/utils/client";
 import { PageSection, PageSections } from "../components/common/PageSection";
+import PaginatedListing from "../components/common/PaginatedListing";
+import { headingLineHeight, repeatSkeleton, textLineHeight } from "../components/common/skeletonUtils";
+import { PAGE_SIZES } from "@tc/types/Pagination";
 
 interface FilterValues {
     search: string;
@@ -41,7 +44,7 @@ function LoadingState({ viewMode, user }: { viewMode: "cards" | "table" | "revie
     if (viewMode === "cards") {
         return (
             <Stack gap="sm">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
+                {repeatSkeleton(PAGE_SIZES.tournaments, (i) => (
                     <Card
                         key={i}
                         shadow="sm"
@@ -51,8 +54,8 @@ function LoadingState({ viewMode, user }: { viewMode: "cards" | "table" | "revie
                         className="tournament-card"
                         style={cssVars({ "--banner-url": "none" })}>
                         <Group className="tournament-card-content" justify="space-between" align="center">
-                            <Stack gap={8}>
-                                <Skeleton height={20} width={260} /> {/* Title */}
+                            <Stack gap={6}>
+                                <Skeleton height={headingLineHeight(4)} width={260} />
                                 <Group gap="xs">
                                     <Skeleton height={18} width={30} /> {/* Type */}
                                     <Skeleton circle height={18} /> {/* Mode */}
@@ -95,7 +98,7 @@ function LoadingState({ viewMode, user }: { viewMode: "cards" | "table" | "revie
                         </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
-                        {Array.from({ length: 10 }).map((_, i) => (
+                        {repeatSkeleton(PAGE_SIZES.tournaments, (i) => (
                             <Table.Tr key={i}>
                                 {viewMode === "review" ? (
                                     <>
@@ -120,11 +123,12 @@ function LoadingState({ viewMode, user }: { viewMode: "cards" | "table" | "revie
                                         <Table.Td>
                                             <Skeleton height={20} width={40} />
                                         </Table.Td>
+                                        {/* Name and host text lines set the real row height */}
                                         <Table.Td>
-                                            <Skeleton height={20} width={200} />
+                                            <Skeleton height={textLineHeight()} width={200} />
                                         </Table.Td>
                                         <Table.Td>
-                                            <Skeleton height={20} width={120} />
+                                            <Skeleton height={textLineHeight()} width={120} />
                                         </Table.Td>
                                         <Table.Td>
                                             <Skeleton height={20} width={100} />
@@ -146,6 +150,12 @@ function LoadingState({ viewMode, user }: { viewMode: "cards" | "table" | "revie
                     </Table.Tbody>
                 </Table>
             </ScrollArea>
+            {/* "Showing X out of Y" footer */}
+            {viewMode === "table" && (
+                <Group justify="flex-end" mt="md">
+                    <Skeleton height={20} width={220} />
+                </Group>
+            )}
         </Card>
     );
 }
@@ -273,23 +283,16 @@ export default function TournamentListPage() {
             </PageSection>
 
             <PageSection>
-                {isLoading ? (
-                    <LoadingState viewMode={viewMode} user={user} />
-                ) : !data || data.tournaments.length === 0 ? (
-                    <EmptyState hasError={false} />
-                ) : (
-                    <Stack gap="md">
-                        {data.pages > 1 && (
-                            <Group justify="center">
-                                <Pagination
-                                    value={queryState.page}
-                                    onChange={handlePageChange}
-                                    total={data.pages}
-                                    color="primary"
-                                />
-                            </Group>
-                        )}
-                        {viewMode === "review" ? (
+                <PaginatedListing
+                    page={queryState.page}
+                    onPageChange={handlePageChange}
+                    pages={data?.pages}
+                    isLoading={isLoading}
+                    isEmpty={!data || data.tournaments.length === 0}
+                    skeleton={<LoadingState viewMode={viewMode} user={user} />}
+                    empty={<EmptyState hasError={false} />}>
+                    {data &&
+                        (viewMode === "review" ? (
                             <TournamentReviewBoard tournaments={data.tournaments} />
                         ) : viewMode === "table" ? (
                             <TournamentTable
@@ -304,19 +307,8 @@ export default function TournamentListPage() {
                                     <TournamentCard key={tournament.id} tournament={tournament} />
                                 ))}
                             </Stack>
-                        )}
-                        {data.pages > 1 && (
-                            <Group justify="center">
-                                <Pagination
-                                    value={queryState.page}
-                                    onChange={handlePageChange}
-                                    total={data.pages}
-                                    color="primary"
-                                />
-                            </Group>
-                        )}
-                    </Stack>
-                )}
+                        ))}
+                </PaginatedListing>
             </PageSection>
         </PageSections>
     );

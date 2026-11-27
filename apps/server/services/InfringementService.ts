@@ -3,13 +3,8 @@ import dayjs from "@tc/utils/dayjs";
 import Infringement from "../models/infringementModel";
 import { WITH_DELETED, softDelete } from "../plugins/softDeletePlugin";
 import User from "../models/userModel";
-import {
-    IInfringement,
-    InfringementType,
-    TIME_BASED_TYPES,
-    WatchlistQuery,
-    WATCHLIST_DEFAULT_LIMIT,
-} from "@tc/types/Infringement";
+import { IInfringement, InfringementType, TIME_BASED_TYPES, WatchlistQuery } from "@tc/types/Infringement";
+import { PAGE_SIZES } from "@tc/types/Pagination";
 import { isFunction } from "@tc/utils/common";
 import utils from "@tc/utils/server";
 
@@ -182,7 +177,7 @@ class InfringementService {
         }
 
         const page = Math.max(1, query.page ?? 1);
-        const limit = Math.min(100, Math.max(1, query.limit ?? WATCHLIST_DEFAULT_LIMIT));
+        const limit = Math.min(100, Math.max(1, query.limit ?? PAGE_SIZES.watchlist));
         const skip = (page - 1) * limit;
 
         const [facetResult] = await Infringement.aggregate<{

@@ -1,3 +1,4 @@
+import { PAGE_SIZES } from "@tc/types/Pagination";
 import Voting from "../models/votingModel";
 import { getUploadedFiles } from "../middlewares/upload";
 import Vote from "../models/voteModel";
@@ -38,7 +39,7 @@ const DEFAULT_POPULATE = [
     { path: "abstainedUsers", select: "username osuId groups coverUrl country" },
 ];
 
-const DEFAULT_LIMIT = 10;
+const DEFAULT_LIMIT = PAGE_SIZES.votings;
 
 const FILE_UPLOAD_CATEGORY = "votings";
 

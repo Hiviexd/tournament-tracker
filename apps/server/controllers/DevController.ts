@@ -1,3 +1,4 @@
+import { PAGE_SIZES } from "@tc/types/Pagination";
 import { Request, Response } from "express";
 import { isString } from "@tc/utils/common";
 import NotificationDispatchService from "../services/NotificationDispatchService";
@@ -10,7 +11,7 @@ interface NotificationJobListFilter {
 }
 
 class DevController {
-    private static readonly NOTIFICATION_LISTING_LIMIT = 30;
+    private static readonly NOTIFICATION_LISTING_LIMIT = PAGE_SIZES.notificationJobs;
 
     public getSession(req: Request, res: Response) {
         res.json({

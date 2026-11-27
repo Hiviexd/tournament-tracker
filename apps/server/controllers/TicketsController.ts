@@ -1,3 +1,4 @@
+import { PAGE_SIZES } from "@tc/types/Pagination";
 import { Request, Response } from "express";
 import Ticket from "../models/ticketModel";
 import { getUploadedFiles } from "../middlewares/upload";
@@ -30,7 +31,7 @@ const DEFAULT_POPULATE = [
     },
     { path: "targetUser", select: "username osuId groups coverUrl country" },
 ];
-const DEFAULT_LIMIT = 12;
+const DEFAULT_LIMIT = PAGE_SIZES.tickets;
 
 const FILE_UPLOAD_CATEGORY = "tickets";
 
