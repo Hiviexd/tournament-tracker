@@ -16,7 +16,7 @@ export default function AuthRouter() {
     // Handle initial auth check
     useEffect(() => {
         if (!isLoading) {
-            if (user && !user?.error) {
+            if (user && !("error" in user)) {
                 setLoggedInUser(user);
             } else {
                 setLoggedInUser(null);
