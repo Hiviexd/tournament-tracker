@@ -128,8 +128,9 @@ app.use(
         url: "/api/openapi.json",
         theme: "default",
         persistAuth: true,
+        favicon: "/assets/favicon.ico",
         metaData: {
-            title: "Tournament Tracker API",
+            title: "Tournament Tracker API Documentation",
         },
     }),
 );
