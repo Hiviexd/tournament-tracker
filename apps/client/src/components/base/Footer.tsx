@@ -21,9 +21,9 @@ export default function Footer() {
             href: "https://github.com/Hiviexd/tournament-tracker",
         },
         {
-            icon: "bug",
-            label: "Report Issues",
-            href: "https://github.com/Hiviexd/tournament-tracker/issues/new",
+            icon: "book",
+            label: "API Docs",
+            href: "/api/docs",
         },
         {
             icon: "users",
