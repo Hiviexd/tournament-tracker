@@ -2,17 +2,20 @@
  * OpenAPI 3.1 spec for Scalar docs at /api/docs.
  * Replaces: https://github.com/Hiviexd/tournament-tracker/wiki/API-Documentation
  */
+
+const LAST_UPDATED = "2026-11-28";
+
 const openApiSpec = {
     openapi: "3.1.0",
     info: {
         title: "Tournament Tracker API",
-        version: "1.0.0",
+        version: `Last updated: ${LAST_UPDATED}`,
         description: `
 Programmatic access to Tournament Tracker data. Access is controlled through API keys with scope-based permissions.
 
 If you only need the Mappool Compliance API in a pooling sheet, see the [Compliance API Usage Example](https://github.com/Hiviexd/tournament-tracker/wiki/Compliance-API-Example-Usage) wiki article.
 
-Issues or bugs: open a [GitHub issue](https://github.com/Hiviexd/tournament-tracker/issues) or contact **hivie** on Discord.
+Issues or bugs: open a [GitHub issue](https://github.com/Hiviexd/tournament-tracker/issues) or contact **hivie** on Discord or [osu!](https://osu.ppy.sh/users/14102976).
 
 ## Authentication
 
