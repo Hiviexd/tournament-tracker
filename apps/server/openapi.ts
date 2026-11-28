@@ -22,6 +22,8 @@ All API requests (except service status) must include an API key:
 Authorization: Bearer YOUR_API_KEY
 \`\`\`
 
+Only the endpoints listed in this reference can be called with an API key.
+
 ## Creating an API Key
 
 1. Log in to Tournament Tracker with your osu! account
@@ -29,7 +31,7 @@ Authorization: Bearer YOUR_API_KEY
 3. Provide a descriptive name and select the required scopes
 4. Click **Generate API Key**
 
-The raw key is shown **only once** after creation. Store it securely — it cannot be retrieved later.
+The raw key is shown **only once** after creation. Store it securely as it cannot be retrieved later.
 
 ## Scopes
 
@@ -50,11 +52,22 @@ The raw key is shown **only once** after creation. Store it securely — it cann
 - \`RateLimit-Remaining\`
 - \`RateLimit-Reset\`
 
-If these limits block a legitimate use case, reach out on Discord (hivie).
+If these limits block a legitimate use case, reach out on Discord (hivie) or [osu!](https://osu.ppy.sh/users/14102976).
+
+## Pagination
+
+List endpoints take a \`page\` query parameter. Page sizes are fixed per endpoint:
+
+| Endpoint | Items per page |
+| --- | --- |
+| \`GET /api/tournaments\` | 30 |
+| \`GET /api/votes\` | 10 |
+| \`GET /api/resources\` | 20 |
+| \`GET /api/tickets\` | 12 |
 
 ## Notes
 
-- List/detail payloads for tournaments, votings, and tickets are **censored** for non-committee API key owners (sensitive fields omitted).
+- Responses only contain publicly visible data.
 - Session/cookie auth used by the web app is out of scope here.
         `.trim(),
     },
@@ -67,17 +80,17 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
         { name: "Tournaments", description: "Requires `tournaments:read`" },
         {
             name: "Votings",
-            description: "Requires `votings:read`. Non-committee keys only see concluded public votes.",
+            description: "Requires `votings:read`. Only concluded public votes are available.",
         },
         { name: "Resources", description: "Requires `resources:read`" },
         { name: "Users", description: "Requires `users:read`" },
         {
             name: "Tickets",
             description:
-                "Requires `tickets:read`. Tickets and reports share one entity; differentiated by `type`. " +
-                "With `type=report`, you only receive reports you own — other report query filters are ignored for non-committee keys.",
+                "Requires `tickets:read`. Tickets and reports share one entity, differentiated by `type`. " +
+                "Tickets are public. Reports are only visible to the user who submitted them.",
         },
-        { name: "Status", description: "Public — no auth required" },
+        { name: "Status", description: "Public endpoint" },
     ],
     components: {
         securitySchemes: {
@@ -120,40 +133,67 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 type: "string",
                 enum: ["active", "archived", "concluded", "all"],
                 description:
-                    "`active` (default when omitted via client), `archived`/`concluded` = inactive, `all` = no filter",
+                    "`active` = ongoing, `archived`/`concluded` = finished. Omit (or use `all`) to return both.",
             },
             UserGroup: {
                 type: "string",
                 enum: ["user", "tc", "cc", "admin", "alm", "dev"],
             },
+            Country: {
+                type: "object",
+                properties: {
+                    code: { type: "string", description: "ISO 3166-1 alpha-2 country code" },
+                    name: { type: "string" },
+                },
+            },
+            Attachment: {
+                type: "object",
+                properties: {
+                    _id: { type: "string" },
+                    originalName: { type: "string" },
+                    url: { type: "string" },
+                    size: { type: "integer", description: "File size in bytes" },
+                    type: { type: "string", description: "MIME type" },
+                },
+            },
             UserSummary: {
                 type: "object",
-                description: "Sanitized user fields typically returned on nested relations",
+                description: "User fields returned on nested relations (hosts, authors, targets, etc.)",
                 properties: {
                     _id: { type: "string" },
                     osuId: { type: "integer" },
                     username: { type: "string" },
                     groups: { type: "array", items: { $ref: "#/components/schemas/UserGroup" } },
                     coverUrl: { type: "string" },
-                    country: { type: "object" },
+                    country: { $ref: "#/components/schemas/Country" },
                     avatarUrl: { type: "string" },
                     osuProfileUrl: { type: "string" },
                 },
             },
             User: {
                 type: "object",
-                description: "Current user profile (`GET /api/users/me`). Some fields may be omitted when sanitized.",
+                description: "Profile of the API key owner (`GET /api/users/me`).",
                 properties: {
                     _id: { type: "string" },
                     osuId: { type: "integer" },
                     username: { type: "string" },
                     groups: { type: "array", items: { $ref: "#/components/schemas/UserGroup" } },
+                    history: {
+                        type: "array",
+                        description: "Group membership history",
+                        items: {
+                            type: "object",
+                            properties: {
+                                date: { type: "string", format: "date-time" },
+                                group: { $ref: "#/components/schemas/UserGroup" },
+                                kind: { type: "string", enum: ["join", "leave"] },
+                            },
+                        },
+                    },
                     discordId: { type: "string" },
-                    isActiveReviewer: { type: "boolean" },
-                    isActiveVoter: { type: "boolean" },
                     isSubscribedToNews: { type: "boolean" },
                     coverUrl: { type: "string" },
-                    country: { type: "object" },
+                    country: { $ref: "#/components/schemas/Country" },
                     badgeValue: { type: "integer" },
                     avatarUrl: { type: "string" },
                     osuProfileUrl: { type: "string" },
@@ -184,10 +224,28 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                     url: { type: "string" },
                 },
             },
+            HostReview: {
+                type: "object",
+                description: "Anonymized review entry, only shown to hosts of a tournament with changes requested",
+                properties: {
+                    _id: { type: "string" },
+                    vote: { type: "string", enum: ["changesRequested"] },
+                    checklist: {
+                        type: "array",
+                        items: {
+                            type: "object",
+                            properties: {
+                                item: { type: "string" },
+                                checked: { type: "boolean" },
+                            },
+                        },
+                    },
+                    createdAt: { type: "string", format: "date-time" },
+                    updatedAt: { type: "string", format: "date-time" },
+                },
+            },
             Tournament: {
                 type: "object",
-                description:
-                    "Tournament document. Committee-only fields are censored for API key owners without committee access.",
                 properties: {
                     _id: { type: "string" },
                     name: { type: "string" },
@@ -202,18 +260,40 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                     bannerUrl: { type: "string" },
                     tags: { type: "array", items: { type: "string" } },
                     extraLinks: { type: "array", items: { $ref: "#/components/schemas/TournamentExtraLink" } },
-                    statusString: { type: "string" },
+                    statusString: { type: "string", description: "Human-readable `status`" },
+                    isTournament: { type: "boolean" },
+                    isContest: { type: "boolean" },
+                    badges: {
+                        type: "array",
+                        description: "Badge images awarded for this tournament",
+                        items: {
+                            type: "object",
+                            properties: {
+                                _id: { type: "string" },
+                                url: { type: "string" },
+                            },
+                        },
+                    },
                     winners: { type: "array", items: { $ref: "#/components/schemas/UserSummary" } },
+                    reviews: {
+                        type: "array",
+                        description:
+                            "Always empty, except on `GET /api/tournaments/{tournamentId}` when you host the tournament " +
+                            "and its status is `changesRequested`.",
+                        items: { $ref: "#/components/schemas/HostReview" },
+                    },
+                    startedReviewAt: { type: "string", format: "date-time" },
                     createdAt: { type: "string", format: "date-time" },
+                    updatedAt: { type: "string", format: "date-time" },
                 },
             },
             TournamentListResponse: {
                 type: "object",
                 properties: {
                     tournaments: { type: "array", items: { $ref: "#/components/schemas/Tournament" } },
-                    total: { type: "integer" },
                     page: { type: "integer" },
-                    pages: { type: "integer" },
+                    total: { type: "integer", description: "Total number of matching items" },
+                    pages: { type: "integer", description: "Total number of pages" },
                 },
             },
             TournamentDetailResponse: {
@@ -226,35 +306,90 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 type: "string",
                 enum: ["tournament", "user", "discussion"],
             },
-            SanctionBanType: {
+            VotingType: {
                 type: "string",
-                enum: ["tournament_ban", "hosting_ban", "staffing_ban"],
+                enum: ["variable", "binary", "classic", "binary-strict", "ranked-choice"],
+                description:
+                    "`variable`: score each option from -5 to 5. " +
+                    "`binary`: one score from -5 to 5 between two options. " +
+                    "`classic`: pick one option. " +
+                    "`binary-strict`: one score from -1 to 1. " +
+                    "`ranked-choice`: score each option from -2 to 2.",
+            },
+            VoteData: {
+                description: "Ballot contents; shape depends on the voting `type`",
+                oneOf: [
+                    {
+                        type: "object",
+                        title: "variable / ranked-choice",
+                        properties: {
+                            type: { type: "string", enum: ["variable", "ranked-choice"] },
+                            scores: {
+                                type: "array",
+                                items: {
+                                    type: "object",
+                                    properties: {
+                                        optionIndex: { type: "integer" },
+                                        score: { type: "integer" },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    {
+                        type: "object",
+                        title: "binary / binary-strict",
+                        properties: {
+                            type: { type: "string", enum: ["binary", "binary-strict"] },
+                            score: { type: "integer" },
+                        },
+                    },
+                    {
+                        type: "object",
+                        title: "classic",
+                        properties: {
+                            type: { type: "string", enum: ["classic"] },
+                            option: { type: "integer", description: "Index of the selected option" },
+                        },
+                    },
+                ],
+            },
+            Vote: {
+                type: "object",
+                description: "An anonymous ballot (voter identity and comment are not exposed)",
+                properties: {
+                    _id: { type: "string" },
+                    data: { $ref: "#/components/schemas/VoteData" },
+                    createdAt: { type: "string", format: "date-time" },
+                    updatedAt: { type: "string", format: "date-time" },
+                },
             },
             Voting: {
                 type: "object",
-                description:
-                    "Voting document. Non-committee keys receive a censored public view " +
-                    "(description/author/attachments/abstentions stripped; vote comments and authors omitted; `sanctionPost` omitted).",
+                description: "A concluded public vote. Ballots are anonymous.",
                 properties: {
                     _id: { type: "string" },
                     title: { type: "string" },
-                    description: { type: "string" },
                     publicDescription: { type: "string" },
                     category: { $ref: "#/components/schemas/VotingCategory" },
                     assignedGroups: { type: "array", items: { $ref: "#/components/schemas/UserGroup" } },
                     isActive: { type: "boolean" },
                     isPublic: { type: "boolean" },
-                    type: {
-                        type: "string",
-                        enum: ["variable", "binary", "classic", "binary-strict", "ranked-choice"],
-                    },
+                    type: { $ref: "#/components/schemas/VotingType" },
                     options: { type: "array", items: { type: "string" } },
+                    votes: { type: "array", items: { $ref: "#/components/schemas/Vote" } },
+                    requiredVotes: { type: "integer" },
+                    forceFullParticipation: { type: "boolean" },
+                    allowNeutralVotes: { type: "boolean" },
+                    binaryStrictPassThreshold: { type: "number" },
                     targetUsers: { type: "array", items: { $ref: "#/components/schemas/UserSummary" } },
+                    targetTournamentName: { type: "string" },
+                    targetTournamentLink: { type: "string" },
                     isSanctionVote: { type: "boolean" },
-                    sanctionType: { $ref: "#/components/schemas/SanctionBanType" },
-                    sanctionAppliedAt: { type: "string", format: "date-time" },
-                    duration: { type: "integer" },
+                    duration: { type: "integer", description: "Voting duration in days" },
+                    isOverdue: { type: "boolean" },
                     createdAt: { type: "string", format: "date-time" },
+                    updatedAt: { type: "string", format: "date-time" },
                     concludedAt: { type: "string", format: "date-time" },
                     deadline: { type: "string", format: "date-time" },
                 },
@@ -263,9 +398,9 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 type: "object",
                 properties: {
                     votings: { type: "array", items: { $ref: "#/components/schemas/Voting" } },
-                    total: { type: "integer" },
                     page: { type: "integer" },
-                    pages: { type: "integer" },
+                    total: { type: "integer", description: "Total number of matching items" },
+                    pages: { type: "integer", description: "Total number of pages" },
                 },
             },
             ResourceCategory: {
@@ -282,7 +417,10 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                     _id: { type: "string" },
                     title: { type: "string" },
                     description: { type: "string" },
-                    author: { $ref: "#/components/schemas/UserSummary" },
+                    author: {
+                        $ref: "#/components/schemas/UserSummary",
+                        description: "Omitted when the resource has no author",
+                    },
                     category: { $ref: "#/components/schemas/ResourceCategory" },
                     type: { $ref: "#/components/schemas/ResourceType" },
                     link: { type: "string" },
@@ -307,9 +445,28 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 type: "string",
                 enum: ["ticket", "report"],
             },
+            TicketMessage: {
+                type: "object",
+                properties: {
+                    _id: { type: "string" },
+                    author: {
+                        description: "Populated user, or just the user ID when `isCommittee` is true",
+                        oneOf: [{ $ref: "#/components/schemas/UserSummary" }, { type: "string" }],
+                    },
+                    content: { type: "string" },
+                    isCommittee: { type: "boolean", description: "Sent on behalf of the committee" },
+                    attachments: { type: "array", items: { $ref: "#/components/schemas/Attachment" } },
+                    event: {
+                        type: "string",
+                        enum: ["close", "reopen"],
+                        description: "Set when the message records a status change",
+                    },
+                    createdAt: { type: "string", format: "date-time" },
+                },
+            },
             Ticket: {
                 type: "object",
-                description: "Ticket or report. Sanitized for the requesting user.",
+                description: "Ticket or report",
                 properties: {
                     _id: { type: "string" },
                     type: { $ref: "#/components/schemas/TicketType" },
@@ -317,9 +474,14 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                     assignedGroup: { $ref: "#/components/schemas/UserGroup" },
                     isActive: { type: "boolean" },
                     author: { $ref: "#/components/schemas/UserSummary" },
-                    targetUser: { $ref: "#/components/schemas/UserSummary" },
-                    targetTournamentName: { type: "string" },
-                    targetTournamentLink: { type: "string" },
+                    messages: { type: "array", items: { $ref: "#/components/schemas/TicketMessage" } },
+                    targetUser: {
+                        $ref: "#/components/schemas/UserSummary",
+                        description: "Reported user (reports only)",
+                    },
+                    targetTournamentName: { type: "string", description: "Reported tournament (reports only)" },
+                    targetTournamentLink: { type: "string", description: "Reported tournament (reports only)" },
+                    lastResponseAt: { type: "string", format: "date-time" },
                     createdAt: { type: "string", format: "date-time" },
                     updatedAt: { type: "string", format: "date-time" },
                 },
@@ -328,9 +490,9 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 type: "object",
                 properties: {
                     tickets: { type: "array", items: { $ref: "#/components/schemas/Ticket" } },
-                    total: { type: "integer" },
                     page: { type: "integer" },
-                    pages: { type: "integer" },
+                    total: { type: "integer", description: "Total number of matching items" },
+                    pages: { type: "integer", description: "Total number of pages" },
                 },
             },
             ValidationResult: {
@@ -344,7 +506,13 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                         description: "0 = OK, 1 = potentially disallowed, 2 = disallowed",
                     },
                     complianceStatusString: { type: "string" },
-                    complianceFailureReason: { type: "integer" },
+                    complianceFailureReason: {
+                        type: "integer",
+                        enum: [0, 1, 2, 3, 4],
+                        description:
+                            "0 = DMCA, 1 = disallowed artist, 2 = disallowed source, " +
+                            "3 = disallowed by rightsholder, 4 = FA tracks only",
+                    },
                     complianceFailureReasonString: { type: "string" },
                     notes: { type: "string" },
                     cover: { type: "string" },
@@ -376,8 +544,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                     status: {
                         type: "string",
                         enum: ["healthy", "degraded", "unhealthy"],
-                        description:
-                            "Overall health. degraded = osu! API down; unhealthy = database disconnected.",
+                        description: "Overall health. degraded = osu! API down; unhealthy = database disconnected.",
                     },
                     version: {
                         type: "object",
@@ -432,21 +599,6 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                     },
                 },
             },
-            ForbiddenCors: {
-                description: "Request blocked by CORS policy (browser origin without session/API key)",
-                content: {
-                    "application/json": {
-                        schema: { $ref: "#/components/schemas/Error" },
-                        examples: {
-                            cors: {
-                                value: {
-                                    error: "Access denied. This endpoint is only accessible from the client application or with a valid API key.",
-                                },
-                            },
-                        },
-                    },
-                },
-            },
             RateLimited: {
                 description: "API key rate limit exceeded (100 requests / 10 minutes)",
                 content: {
@@ -460,24 +612,23 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                     },
                 },
             },
-            BadRequest: {
-                description: "Validation / bad request",
+            InvalidId: {
+                description: "The path ID is not a valid document ID",
                 content: {
                     "application/json": {
                         schema: { $ref: "#/components/schemas/Error" },
                         examples: {
-                            validation: { value: { error: "Validation error" } },
+                            invalidId: { value: { error: "Invalid ID format" } },
                         },
                     },
                 },
             },
             NotFound: {
-                description: "Resource or route not found",
+                description: "No document exists with this ID",
                 content: {
                     "application/json": {
                         schema: { $ref: "#/components/schemas/Error" },
                         examples: {
-                            endpoint: { value: { error: "API endpoint not found" } },
                             object: { value: { error: "Object not found" } },
                         },
                     },
@@ -490,6 +641,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                         schema: { $ref: "#/components/schemas/Error" },
                         examples: {
                             generic: { value: { error: "Something went wrong!" } },
+                            resources: { value: { error: "Internal server error" } },
                         },
                     },
                 },
@@ -532,10 +684,29 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                             },
                         },
                     },
-                    "400": { $ref: "#/components/responses/BadRequest" },
+                    "400": {
+                        description: "Missing input, or no beatmap IDs could be parsed from it",
+                        content: {
+                            "application/json": {
+                                schema: { $ref: "#/components/schemas/Error" },
+                                examples: {
+                                    invalidInput: { value: { error: "Invalid input" } },
+                                    noIds: { value: { error: "No valid beatmap IDs found" } },
+                                },
+                            },
+                        },
+                    },
                     "401": { $ref: "#/components/responses/Unauthorized" },
                     "403": { $ref: "#/components/responses/ForbiddenScope" },
                     "429": { $ref: "#/components/responses/RateLimited" },
+                    default: {
+                        description:
+                            "The upstream compliance service returned an error. Its status code is passed through " +
+                            "and `error` is formatted as `<error> — <message>`.",
+                        content: {
+                            "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+                        },
+                    },
                 },
             },
         },
@@ -578,7 +749,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                         name: "state",
                         in: "query",
                         schema: { $ref: "#/components/schemas/TournamentState" },
-                        description: "Active / archived filter (`archived` and `concluded` both mean inactive)",
+                        description: "Filter by whether the tournament is ongoing or finished",
                     },
                     {
                         name: "page",
@@ -588,7 +759,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 ],
                 responses: {
                     "200": {
-                        description: "Paginated tournament list (censored for non-committee keys)",
+                        description: "Paginated tournament list (30 per page)",
                         content: {
                             "application/json": {
                                 schema: { $ref: "#/components/schemas/TournamentListResponse" },
@@ -617,7 +788,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 ],
                 responses: {
                     "200": {
-                        description: "Tournament details (censored for non-committee keys)",
+                        description: "Tournament details",
                         content: {
                             "application/json": {
                                 schema: { $ref: "#/components/schemas/TournamentDetailResponse" },
@@ -625,6 +796,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                         },
                     },
                     "401": { $ref: "#/components/responses/Unauthorized" },
+                    "400": { $ref: "#/components/responses/InvalidId" },
                     "403": { $ref: "#/components/responses/ForbiddenScope" },
                     "404": { $ref: "#/components/responses/NotFound" },
                     "429": { $ref: "#/components/responses/RateLimited" },
@@ -635,14 +807,14 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
             get: {
                 tags: ["Votings"],
                 summary: "Search votes",
-                description: "Non-committee API keys only receive concluded public votes regardless of filters.",
+                description: "Only concluded public votes are returned, newest first.",
                 security: [{ bearerAuth: [] }],
                 parameters: [
                     {
                         name: "title",
                         in: "query",
                         schema: { type: "string" },
-                        description: "Search by title",
+                        description: "Search by title (case-insensitive)",
                     },
                     {
                         name: "category",
@@ -663,7 +835,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 ],
                 responses: {
                     "200": {
-                        description: "Paginated voting list",
+                        description: "Paginated voting list (10 per page)",
                         content: {
                             "application/json": {
                                 schema: { $ref: "#/components/schemas/VotingListResponse" },
@@ -692,16 +864,23 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 ],
                 responses: {
                     "200": {
-                        description: "Voting details (censored for non-committee keys)",
+                        description: "Voting details",
                         content: {
                             "application/json": { schema: { $ref: "#/components/schemas/Voting" } },
                         },
                     },
+                    "400": { $ref: "#/components/responses/InvalidId" },
                     "401": { $ref: "#/components/responses/Unauthorized" },
                     "403": {
-                        description: "Missing scope, or vote is not concluded/public for this key",
+                        description: "Missing scope, or the vote is still ongoing or not public",
                         content: {
-                            "application/json": { schema: { $ref: "#/components/schemas/Error" } },
+                            "application/json": {
+                                schema: { $ref: "#/components/schemas/Error" },
+                                examples: {
+                                    missingScope: { value: { error: "Missing required scope" } },
+                                    notPublic: { value: { error: "You can only view concluded public votes" } },
+                                },
+                            },
                         },
                     },
                     "404": { $ref: "#/components/responses/NotFound" },
@@ -745,7 +924,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 ],
                 responses: {
                     "200": {
-                        description: "Paginated resource list",
+                        description: "Paginated resource list (20 per page)",
                         content: {
                             "application/json": {
                                 schema: { $ref: "#/components/schemas/ResourceListResponse" },
@@ -755,6 +934,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                     "401": { $ref: "#/components/responses/Unauthorized" },
                     "403": { $ref: "#/components/responses/ForbiddenScope" },
                     "429": { $ref: "#/components/responses/RateLimited" },
+                    "500": { $ref: "#/components/responses/ServerError" },
                 },
             },
         },
@@ -783,7 +963,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 summary: "Search tickets/reports",
                 description:
                     "Tickets and reports are the same entity (`type` field). " +
-                    "Querying reports is restricted: with `type=report` you only get reports you own; other report filters are ignored for non-committee keys.",
+                    "Results include all tickets plus the reports you submitted; filters narrow that set further.",
                 security: [{ bearerAuth: [] }],
                 parameters: [
                     {
@@ -795,7 +975,26 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                         name: "title",
                         in: "query",
                         schema: { type: "string" },
-                        description: "Search by title (and message content for tickets, min 3 chars)",
+                        description:
+                            "Only applies with `type=ticket`. Matches the title or any message content (min. 3 characters).",
+                    },
+                    {
+                        name: "content",
+                        in: "query",
+                        schema: { type: "string" },
+                        description: "Search message content (min. 3 characters). Takes precedence over `title`.",
+                    },
+                    {
+                        name: "targetUser",
+                        in: "query",
+                        schema: { type: "string" },
+                        description: "Only applies with `type=report`. Reported user's osu! username or ID.",
+                    },
+                    {
+                        name: "targetTournament",
+                        in: "query",
+                        schema: { type: "string" },
+                        description: "Only applies with `type=report`. Search by reported tournament name.",
                     },
                     {
                         name: "assignedGroup",
@@ -812,6 +1011,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                         name: "isActive",
                         in: "query",
                         schema: { type: "string", enum: ["true", "false"] },
+                        description: "`true` for open, `false` for closed",
                     },
                     {
                         name: "page",
@@ -821,7 +1021,7 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 ],
                 responses: {
                     "200": {
-                        description: "Paginated ticket/report list",
+                        description: "Paginated ticket/report list (12 per page)",
                         content: {
                             "application/json": {
                                 schema: { $ref: "#/components/schemas/TicketListResponse" },
@@ -850,13 +1050,25 @@ If these limits block a legitimate use case, reach out on Discord (hivie).
                 ],
                 responses: {
                     "200": {
-                        description: "Ticket/report details (sanitized)",
+                        description: "Ticket/report details",
                         content: {
                             "application/json": { schema: { $ref: "#/components/schemas/Ticket" } },
                         },
                     },
+                    "400": { $ref: "#/components/responses/InvalidId" },
                     "401": { $ref: "#/components/responses/Unauthorized" },
-                    "403": { $ref: "#/components/responses/ForbiddenScope" },
+                    "403": {
+                        description: "Missing scope, or the ID belongs to a report you did not submit",
+                        content: {
+                            "application/json": {
+                                schema: { $ref: "#/components/schemas/Error" },
+                                examples: {
+                                    missingScope: { value: { error: "Missing required scope" } },
+                                    notYourReport: { value: { error: "Not authorized to view this ticket" } },
+                                },
+                            },
+                        },
+                    },
                     "404": { $ref: "#/components/responses/NotFound" },
                     "429": { $ref: "#/components/responses/RateLimited" },
                 },
