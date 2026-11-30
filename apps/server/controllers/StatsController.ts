@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import { TOURNAMENT_TYPES, TournamentType } from "@tc/types/Tournament";
 import { STATS_RANGES, StatsRange } from "@tc/types/Stats";
 import StatsService from "../services/StatsService";
+import TicketStatsService from "../services/TicketStatsService";
 
 const isOneOf = <T extends string>(value: string, allowed: readonly T[]): value is T =>
     allowed.some((option) => option === value);
@@ -44,6 +45,14 @@ class StatsController {
         if (!stats) return res.status(404).json({ error: "User not found" });
 
         res.json(stats);
+    }
+
+    /** GET ticket and report stats */
+    public async tickets(req: Request, res: Response) {
+        const query = parseQuery(req);
+        if (!query) return res.status(400).json({ error: "Invalid type or range" });
+
+        res.json(await TicketStatsService.getTicketStats(query.type, query.range));
     }
 }
 

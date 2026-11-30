@@ -1,8 +1,8 @@
-import { Anchor, Avatar, Group, SimpleGrid, Skeleton, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, Avatar, Group, SimpleGrid, Skeleton, Stack, Text, Title } from "@mantine/core";
 import { BarChart } from "@mantine/charts";
 import utils from "@tc/utils/client";
 import { TournamentType } from "@tc/types/Tournament";
-import { IDurationSummary, StatsRange } from "@tc/types/Stats";
+import { StatsRange } from "@tc/types/Stats";
 import { useTournamentStats } from "../../hooks/useStats";
 import CountryFlag from "../common/CountryFlag";
 import GameModeIcon from "../common/GameModeIcon";
@@ -11,7 +11,8 @@ import AlertText from "../common/AlertText";
 import StatTile from "./StatTile";
 import StatsCard from "./StatsCard";
 import RankList from "./RankList";
-import { formatDays, formatMonth, formatPercent, MODE_NAMES } from "./statsFormat";
+import DurationTable from "./DurationTable";
+import { formatMonth, formatPercent, MODE_NAMES } from "./statsFormat";
 
 interface IProps {
     type: TournamentType;
@@ -31,17 +32,6 @@ export function StatsTabSkeleton() {
                 <Skeleton height={300} radius="md" />
             </SimpleGrid>
         </Stack>
-    );
-}
-
-function PipelineRow({ label, summary }: { label: string; summary: IDurationSummary }) {
-    return (
-        <Table.Tr>
-            <Table.Td>{label}</Table.Td>
-            <Table.Td ta="right">{formatDays(summary.medianDays)}</Table.Td>
-            <Table.Td ta="right">{formatDays(summary.averageDays)}</Table.Td>
-            <Table.Td ta="right">{summary.count}</Table.Td>
-        </Table.Tr>
     );
 }
 
@@ -186,23 +176,15 @@ export default function TournamentStatsTab({ type, range }: IProps) {
                 <StatsCard
                     title="Time to decision"
                     description="Website-created requests decided in this range, from their status history">
-                    <Table>
-                        <Table.Thead>
-                            <Table.Tr>
-                                <Table.Th>Stage</Table.Th>
-                                <Table.Th ta="right">Median</Table.Th>
-                                <Table.Th ta="right">Average</Table.Th>
-                                <Table.Th ta="right">Count</Table.Th>
-                            </Table.Tr>
-                        </Table.Thead>
-                        <Table.Tbody>
-                            <PipelineRow label="Request → review start" summary={pipeline.requestToReview} />
-                            <PipelineRow label="Review start → decision" summary={pipeline.reviewToDecision} />
-                            <PipelineRow label="Request → decision" summary={pipeline.requestToDecision} />
-                            <PipelineRow label="Time in changes requested" summary={pipeline.inChangesRequested} />
-                            <PipelineRow label="Time on hold" summary={pipeline.onHold} />
-                        </Table.Tbody>
-                    </Table>
+                    <DurationTable
+                        rows={[
+                            { label: "Request → review start", summary: pipeline.requestToReview },
+                            { label: "Review start → decision", summary: pipeline.reviewToDecision },
+                            { label: "Request → decision", summary: pipeline.requestToDecision },
+                            { label: "Time in changes requested", summary: pipeline.inChangesRequested },
+                            { label: "Time on hold", summary: pipeline.onHold },
+                        ]}
+                    />
                 </StatsCard>
             </SimpleGrid>
 

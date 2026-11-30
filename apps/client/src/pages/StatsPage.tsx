@@ -6,8 +6,9 @@ import { STATS_RANGE_LABELS, STATS_RANGES, StatsRange } from "@tc/types/Stats";
 import { loggedInUserAtom } from "../store/atoms";
 import TournamentStatsTab from "../components/stats/TournamentStatsTab";
 import ReviewStatsTab from "../components/stats/ReviewStatsTab";
+import TicketStatsTab from "../components/stats/TicketStatsTab";
 
-const TABS = ["tournaments", "reviews"] as const;
+const TABS = ["tournaments", "reviews", "tickets"] as const;
 type StatsTab = (typeof TABS)[number];
 
 const DEFAULT_RANGE: StatsRange = "6m";
@@ -48,6 +49,7 @@ export default function StatsPage() {
             <Tabs.List>
                 <Tabs.Tab value="tournaments">Tournaments</Tabs.Tab>
                 <Tabs.Tab value="reviews">Reviews</Tabs.Tab>
+                <Tabs.Tab value="tickets">Tickets & Reports</Tabs.Tab>
             </Tabs.List>
 
             <Stack gap="lg" mt="md">
@@ -78,6 +80,9 @@ export default function StatsPage() {
                 </Tabs.Panel>
                 <Tabs.Panel value="reviews">
                     <ReviewStatsTab type={type} range={range} />
+                </Tabs.Panel>
+                <Tabs.Panel value="tickets">
+                    <TicketStatsTab type={type} range={range} />
                 </Tabs.Panel>
             </Stack>
         </Tabs>

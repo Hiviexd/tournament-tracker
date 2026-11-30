@@ -1,7 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import utils from "@tc/utils/client";
 import { TournamentType } from "@tc/types/Tournament";
-import { IReviewStatsResponse, ITournamentStatsResponse, IUserReviewStatsResponse, StatsRange } from "@tc/types/Stats";
+import {
+    IReviewStatsResponse,
+    ITicketStatsResponse,
+    ITournamentStatsResponse,
+    IUserReviewStatsResponse,
+    StatsRange,
+} from "@tc/types/Stats";
 
 export function useTournamentStats(type: TournamentType, range: StatsRange) {
     return useQuery({
@@ -34,5 +40,16 @@ export function useUserReviewStats(userId: string | null, type: TournamentType, 
                 url: `/api/stats/reviews/users/${userId}?type=${type}&range=${range}`,
             }),
         enabled: !!userId,
+    });
+}
+
+export function useTicketStats(type: TournamentType, range: StatsRange) {
+    return useQuery({
+        queryKey: ["stats", "tickets", type, range],
+        queryFn: () =>
+            utils.apiQuery<ITicketStatsResponse>({
+                method: "get",
+                url: `/api/stats/tickets?type=${type}&range=${range}`,
+            }),
     });
 }

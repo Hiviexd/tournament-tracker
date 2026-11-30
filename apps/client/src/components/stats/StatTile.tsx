@@ -7,6 +7,8 @@ interface IProps {
     value: React.ReactNode;
     /** Secondary line under the value */
     hint?: React.ReactNode;
+    /** Cut the hint off at one line instead of wrapping */
+    truncateHint?: boolean;
     icon?: IconProp;
     /** Theme color for the label and icon (e.g. a tournament status color) */
     color?: string;
@@ -16,7 +18,16 @@ interface IProps {
     tooltipInline?: boolean;
 }
 
-export default function StatTile({ label, value, hint, icon, color, info, tooltipInline = false }: IProps) {
+export default function StatTile({
+    label,
+    value,
+    hint,
+    truncateHint = false,
+    icon,
+    color,
+    info,
+    tooltipInline = false,
+}: IProps) {
     const accent = color ? `var(--mantine-color-${color}-text)` : "var(--mantine-color-dimmed)";
 
     return (
@@ -40,7 +51,7 @@ export default function StatTile({ label, value, hint, icon, color, info, toolti
                 {value}
             </Text>
             {hint && (
-                <Text size="xs" c="dimmed" mt={2}>
+                <Text size="xs" c="dimmed" mt={2} truncate={truncateHint ? "end" : undefined}>
                     {hint}
                 </Text>
             )}

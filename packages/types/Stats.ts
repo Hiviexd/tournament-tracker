@@ -1,6 +1,7 @@
 import { GameMode, TournamentStatus, TournamentType } from "./Tournament";
 import { IUser } from "./User";
 import { ReviewVoteType } from "./Review";
+import { TicketType } from "./Ticket";
 
 export const STATS_RANGES = ["3m", "6m", "1y", "all"] as const;
 export type StatsRange = (typeof STATS_RANGES)[number];
@@ -137,4 +138,56 @@ export interface IUserReviewStatsResponse {
         verdicts: { vote: ReviewVoteType; count: number }[];
     };
     assignments: IUserReviewAssignmentRow[];
+}
+
+export interface ITicketTimingSummary {
+    ticket: IDurationSummary;
+    report: IDurationSummary;
+    all: IDurationSummary;
+}
+
+export interface ITicketStatsResponse {
+    type: TournamentType;
+    range: StatsRange;
+    since: string | null;
+    /** Snapshot of the current state; ignores the range */
+    now: {
+        openTickets: number;
+        openReports: number;
+        /** Open with no committee reply yet */
+        awaitingFirstReply: { tickets: number; reports: number };
+        snoozed: number;
+        /** The oldest open ticket or report, or null when nothing is open */
+        oldestOpen: { id: string; type: TicketType; title: string; days: number } | null;
+    };
+    /** Opened (created) within the range */
+    opened: {
+        tickets: number;
+        reports: number;
+        /** How many of the reports were imported from before the website handled them */
+        importedReports: number;
+    };
+    openedPerMonth: { month: string; ticket: number; report: number }[];
+    /** From opening to the first committee reply, for website-created ones opened within the range */
+    firstResponse: ITicketTimingSummary;
+    /** Share of those first replies sent within a day of opening, or null when none */
+    respondedWithinDayRate: number | null;
+    /** From opening to the final close, for website-created ones closed within the range */
+    conclusion: ITicketTimingSummary;
+    conversation: {
+        /** Messages per website-created ticket opened within the range, notes and close/reopen events excluded */
+        medianMessages: number | null;
+    };
+    reportTargets: { user: number; tournament: number };
+    mostReportedUsers: { userId: string; username: string; osuId: number; count: number }[];
+    /** Tournament reports grouped by forum topic (or by name when the link has no topic ID) */
+    mostReportedTournaments: {
+        key: string;
+        /** Name from the matching tournament on the website, else from the latest report */
+        name: string;
+        forumUrl: string | null;
+        /** The website's tournament with the same forum topic, if any */
+        tournamentId: string | null;
+        count: number;
+    }[];
 }

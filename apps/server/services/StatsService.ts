@@ -99,12 +99,12 @@ export function rangeStart(range: StatsRange, now: Date): Date | null {
     return since;
 }
 
-const inRange = (date: Date, since: Date | null) => !since || date >= since;
+export const inRange = (date: Date, since: Date | null) => !since || date >= since;
 
-const monthKey = (date: Date) => date.toISOString().slice(0, 7);
+export const monthKey = (date: Date) => date.toISOString().slice(0, 7);
 
 /** Every month key from `from` to `to`, inclusive */
-function monthKeys(from: Date, to: Date): string[] {
+export function monthKeys(from: Date, to: Date): string[] {
     const keys: string[] = [];
     const cursor = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1));
     const end = monthKey(to);
@@ -115,7 +115,7 @@ function monthKeys(from: Date, to: Date): string[] {
     return keys;
 }
 
-const daysBetween = (from: Date, to: Date) => (to.getTime() - from.getTime()) / DAY_MS;
+export const daysBetween = (from: Date, to: Date) => (to.getTime() - from.getTime()) / DAY_MS;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -128,9 +128,9 @@ export function summarizeDurations(days: number[]): IDurationSummary {
     return { count: sorted.length, medianDays: round1(median), averageDays: round1(average) };
 }
 
-const ratio = (part: number, whole: number) => (whole > 0 ? part / whole : null);
+export const ratio = (part: number, whole: number) => (whole > 0 ? part / whole : null);
 
-function countBy<T>(items: T[], key: (item: T) => string | undefined | null): Map<string, number> {
+export function countBy<T>(items: T[], key: (item: T) => string | undefined | null): Map<string, number> {
     const counts = new Map<string, number>();
     for (const item of items) {
         const k = key(item);
@@ -602,7 +602,7 @@ const TOURNAMENT_FIELDS =
     "name type status isActive createdAt startedReviewAt modes tags hosts assignedReviewers reviewHistory logs.action logs.createdAt reviews";
 const USER_FIELDS = "username osuId groups isActiveReviewer country";
 /** Same fields the dashboard uses for user displays */
-const DISPLAY_USER_FIELDS = "username osuId groups coverUrl country isActiveReviewer";
+export const DISPLAY_USER_FIELDS = "username osuId groups coverUrl country isActiveReviewer";
 
 class StatsService {
     private async loadTournaments(type: TournamentType): Promise<StatTournament[]> {
