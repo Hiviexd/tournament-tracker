@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import TournamentReviewInput from "./TournamentReviewInput";
 import TournamentReviewCard from "./TournamentReviewCard";
 import AssignedReviewersList from "./AssignedReviewersList";
+import AlertText from "../common/AlertText";
 import { useAssignReviewers } from "../../hooks/useTournaments";
 import { useCommitteeUsers } from "../../hooks/useUsers";
 import { loggedInUserAtom } from "../../store/atoms";
@@ -27,6 +28,14 @@ export default function TournamentReviewSection({ tournament }: IProps) {
         user?.isCommittee && tournament.assignedReviewers?.some((reviewer) => reviewer.id === user.id);
     const isUserHost = user && tournament.hosts.some((host) => host.id === user.id);
     const isCommitteeOrAdmin = !!user && user.isCommitteeOrAdmin;
+
+    const hostVisibilityNotice = user?.isCommittee &&
+        (tournament.status === "changesRequested" || tournament.status === "reviewOngoing") && (
+            <AlertText type="info">
+                On "Changes Requested" status, hosts can see partial review information, specifically checklist items
+                without comments and anonymized reviewers.
+            </AlertText>
+        );
 
     const handleAssignReviewers = async () => {
         await assignReviewersMutation.mutateAsync();
@@ -89,6 +98,7 @@ export default function TournamentReviewSection({ tournament }: IProps) {
                                 <>
                                     <Divider my="sm" />
                                     <Title order={4}>Reviews</Title>
+                                    {hostVisibilityNotice}
                                     <Stack gap="md">
                                         {tournament.reviews.map((review) => (
                                             <TournamentReviewCard
@@ -123,6 +133,7 @@ export default function TournamentReviewSection({ tournament }: IProps) {
                     {tournament.reviews?.length > 0 && !tournament.assignedReviewers?.length && (
                         <>
                             <Title order={4}>Reviews</Title>
+                            {hostVisibilityNotice}
                             <Stack gap="md">
                                 {tournament.reviews.map((review) => (
                                     <TournamentReviewCard key={review.id} tournament={tournament} review={review} />
