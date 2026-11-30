@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 import { Avatar, Badge, Card, Group, Loader, Stack, Text, Title, Tooltip } from "@mantine/core";
-import { getInfringementLabel } from "../common/badges/BanIconBadge";
 import { Link } from "react-router-dom";
 import { ITournament } from "@tc/types/Tournament";
+import utils from "@tc/utils/client";
 import GameModeIcon from "../common/GameModeIcon";
 import HostsOverflowPill from "../common/HostsOverflowPill";
 import TournamentStatusBadge from "../common/badges/TournamentStatusBadge";
@@ -82,7 +82,7 @@ export default function TournamentCard({ tournament }: IProps) {
                                     {i > 0 && ", "}
                                     {/* No room for the ban badge here, so sanctioned hosts are red with its tooltip */}
                                     {host.activeInfringement ? (
-                                        <Tooltip label={getInfringementLabel(host.activeInfringement)}>
+                                        <Tooltip label={utils.getInfringementLabel(host.activeInfringement)}>
                                             <Text span inherit c="danger.5">
                                                 {host.username}
                                             </Text>

@@ -644,6 +644,11 @@ function isInfringementIndefinite(infringement: IInfringement): boolean {
     return infringement.isIndefinite ?? !!(infringement.startDate && !infringement.endDate);
 }
 
+/** Short description of an active infringement, e.g. "Indefinite ban" */
+export function getInfringementLabel(infringement: IInfringement): string {
+    return `${infringement.isIndefinite ? "Indefinite" : "Active"} ${infringement.typeString}`;
+}
+
 function isInfringementExpired(infringement: IInfringement): boolean {
     return infringement.isExpired ?? !!(infringement.endDate && new Date(infringement.endDate) < new Date());
 }
