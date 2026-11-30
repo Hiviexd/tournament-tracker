@@ -30,9 +30,6 @@ export default function ReviewStatsTab({ type, range }: IProps) {
 
     return (
         <Stack gap="lg">
-            {/* keyed so switching type goes back to the first page */}
-            <ReviewBoardSection key={type} type={type} />
-
             <SimpleGrid cols={{ base: 2, md: 5 }}>
                 <StatTile label="Reviews" value={totals.reviews} />
                 <StatTile
@@ -96,6 +93,9 @@ export default function ReviewStatsTab({ type, range }: IProps) {
                     />
                 </StatsCard>
             </SimpleGrid>
+
+            {/* keyed so switching type goes back to the first page */}
+            <ReviewBoardSection key={type} type={type} />
 
             <StatsCard title="Reviewers">
                 {data.reviewers.length ? (

@@ -1,12 +1,15 @@
-import { DISCORD_SERVER_ID } from "../../constants";
-import { Table, Group, Text, ScrollArea, Card } from "@mantine/core";
+import { DISCORD_SERVER_ID, REVIEW_BOARD_STATUSES } from "../../constants";
+import { Table, Group, Text, ScrollArea, Card, Tooltip, Stack } from "@mantine/core";
 import { Link } from "react-router-dom";
 import { ITournament } from "@tc/types/Tournament";
 import UserLink from "../common/UserLink";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import DateBadge from "../common/badges/DateBadge";
-import truncate from "lodash/truncate.js";
 import CopyActionIcon from "../common/buttons/CopyActionIcon";
+import TournamentStatusBadge from "../common/badges/TournamentStatusBadge";
+
+/** Long names are cut off with an ellipsis (full name on hover) so the reviewer columns get the room */
+const NAME_COLUMN_WIDTH = 240;
 
 interface IProps {
     tournaments: ITournament[];
@@ -20,7 +23,7 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
         const review = tournament.reviews.find((r) => r.author?.id === reviewer.id);
         if (!review) {
             return (
-                <Group gap="xs">
+                <Group gap="xs" wrap="nowrap">
                     <Text c="danger">
                         <FontAwesomeIcon icon="xmark-circle" />
                     </Text>
@@ -30,12 +33,14 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
         }
 
         return (
-            <Group gap="xs">
+            <Group gap="xs" wrap="nowrap">
                 <Text c="success">
                     <FontAwesomeIcon icon="check-circle" />
                 </Text>
-                <UserLink user={reviewer} fw={500} />
-                {review.createdAt && <DateBadge date={review.createdAt} staticColor />}
+                <Stack gap={2} align="flex-start">
+                    <UserLink user={reviewer} fw={500} />
+                    {review.createdAt && <DateBadge date={review.createdAt} size="sm" staticColor />}
+                </Stack>
             </Group>
         );
     };
@@ -44,9 +49,14 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
         return `https://discord.com/channels/${DISCORD_SERVER_ID}/${tournament.threadId}`;
     };
 
-    // Sort tournaments by createdAt in descending order (newest first)
+    // grouped by status in REVIEW_BOARD_STATUSES order (under review first), then newest review start first
+    const statusRank = (tournament: ITournament) => {
+        const index = REVIEW_BOARD_STATUSES.indexOf(tournament.status);
+        return index === -1 ? REVIEW_BOARD_STATUSES.length : index;
+    };
     const sortedTournaments = tournaments.toSorted(
         (a, b) =>
+            statusRank(a) - statusRank(b) ||
             new Date(b.startedReviewAt || b.createdAt).getTime() - new Date(a.startedReviewAt || a.createdAt).getTime(),
     );
 
@@ -61,6 +71,7 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
                     <Table.Thead>
                         <Table.Tr>
                             <Table.Th>Tournament Name</Table.Th>
+                            <Table.Th>Status</Table.Th>
                             {reviewerIndexes.map((i) => (
                                 <Table.Th key={i}>Reviewer {i + 1}</Table.Th>
                             ))}
@@ -73,11 +84,15 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
                             return (
                                 <Table.Tr key={tournament.id} mod={{ deleted: !!tournament.deletedAt }}>
                                     <Table.Td>
-                                        <Text fw={500} truncate>
-                                            <Link to={`/tournaments/${tournament.id}`}>
-                                                {truncate(tournament.name, { length: 45 })}
-                                            </Link>
-                                        </Text>
+                                        <Tooltip label={tournament.name} openDelay={300}>
+                                            <Text fw={500} truncate="end" maw={NAME_COLUMN_WIDTH}>
+                                                <Link to={`/tournaments/${tournament.id}`}>{tournament.name}</Link>
+                                            </Text>
+                                        </Tooltip>
+                                    </Table.Td>
+
+                                    <Table.Td>
+                                        <TournamentStatusBadge status={tournament.status} size="sm" />
                                     </Table.Td>
 
                                     {reviewerIndexes.map((i) => (
@@ -86,7 +101,7 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
 
                                     <Table.Td>
                                         {tournament.startedReviewAt ? (
-                                            <DateBadge date={tournament.startedReviewAt} />
+                                            <DateBadge date={tournament.startedReviewAt} size="sm" />
                                         ) : (
                                             "-"
                                         )}

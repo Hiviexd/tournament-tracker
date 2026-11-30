@@ -1,17 +1,9 @@
 import { TOURNAMENT_OPTIONS } from "@tc/types/Voting";
+import { TournamentStatus } from "@tc/types/Tournament";
 
 export { TOURNAMENT_OPTIONS };
 
-export const VOTE_BADGE_COLORS = [
-    "success",
-    "warning",
-    "danger",
-    "info",
-    "orange",
-    "violet",
-    "pink",
-    "cyan",
-] as const;
+export const VOTE_BADGE_COLORS = ["success", "warning", "danger", "info", "orange", "violet", "pink", "cyan"] as const;
 
 export const VOTE_COLORS = [
     "var(--mantine-color-success-6)",
@@ -101,3 +93,6 @@ export const DEFAULT_COLORBLIND_MODE: ColorblindMode = "none";
 export const DISCORD_SERVER_ID = "90072389919997952";
 
 export const R2_BASE_URL = "https://assets.hivie.tn";
+
+/** Statuses the tournament review board lists; pass to the tournaments query as `status: REVIEW_BOARD_STATUSES.join(",")` */
+export const REVIEW_BOARD_STATUSES: TournamentStatus[] = ["reviewOngoing", "changesRequested", "onHold"];

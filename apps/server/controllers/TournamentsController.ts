@@ -263,9 +263,10 @@ class TournamentsController {
         const type = utils.isString(req.query.type)
             ? utils.pickStringUnion(req.query.type, TOURNAMENT_TYPES)
             : undefined;
-        const status = utils.isString(req.query.status)
-            ? utils.pickStringUnion(req.query.status, TOURNAMENT_STATUSES)
-            : undefined;
+        // one status, or several comma-separated; unknown values are ignored
+        const statuses = utils.isString(req.query.status)
+            ? req.query.status.split(",").flatMap((s) => utils.pickStringUnion(s.trim(), TOURNAMENT_STATUSES) ?? [])
+            : [];
         const state = utils.isString(req.query.state) ? req.query.state : undefined;
         const showAllAssignedReviews = utils.isString(req.query.showAllAssignedReviews)
             ? req.query.showAllAssignedReviews
@@ -286,7 +287,8 @@ class TournamentsController {
             if (hostUser) query.hosts = { $in: [hostUser._id] };
         }
         if (type) query.type = type;
-        if (status) query.status = status;
+        if (statuses.length === 1) query.status = statuses[0];
+        else if (statuses.length > 1) query.status = { $in: statuses };
 
         if (state === "active") {
             query.isActive = true;

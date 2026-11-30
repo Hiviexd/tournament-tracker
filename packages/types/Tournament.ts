@@ -27,7 +27,7 @@ export interface TournamentQueryParams {
     modes?: { $in: GameMode[] };
     hosts?: { $in: Types.ObjectId[] };
     type?: TournamentType;
-    status?: TournamentStatus;
+    status?: TournamentStatus | { $in: TournamentStatus[] };
     isActive?: boolean;
     showNeedsAttention?: boolean;
     page?: number;

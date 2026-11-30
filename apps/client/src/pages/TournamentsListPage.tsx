@@ -20,6 +20,7 @@ import { loggedInUserAtom, tournamentViewModeAtom } from "../store/atoms";
 import { useAtom } from "jotai";
 import { IUser } from "@tc/types/User";
 import TournamentReviewBoard from "../components/tournaments/TournamentReviewBoard";
+import { REVIEW_BOARD_STATUSES } from "../constants";
 import { getSavedPreference } from "../hooks/useLocalPreferences";
 import { cssVars } from "../themes/cssVars";
 import { useQueryStates, parseAsString, parseAsInteger, parseAsBoolean } from "nuqs";
@@ -217,7 +218,10 @@ export default function TournamentListPage() {
         mode: pickStringUnion(queryState.mode, GAME_MODES),
         host: queryState.host,
         type: viewMode === "review" ? "tournament" : pickStringUnion(queryState.type, TOURNAMENT_TYPES),
-        status: viewMode === "review" ? "reviewOngoing" : pickStringUnion(queryState.status, TOURNAMENT_STATUSES),
+        status:
+            viewMode === "review"
+                ? REVIEW_BOARD_STATUSES.join(",")
+                : pickStringUnion(queryState.status, TOURNAMENT_STATUSES),
         state: queryState.state,
         showAllAssignedReviews: queryState.showAllAssignedReviews,
         page: queryState.page,

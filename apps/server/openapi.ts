@@ -745,8 +745,9 @@ List endpoints take a \`page\` query parameter. Page sizes are fixed per endpoin
                     {
                         name: "status",
                         in: "query",
-                        schema: { $ref: "#/components/schemas/TournamentStatus" },
-                        description: "Official support status",
+                        schema: { type: "string", example: "reviewOngoing,changesRequested" },
+                        description:
+                            "Official support status. Pass several comma-separated to match any of them; see `TournamentStatus` for the values.",
                     },
                     {
                         name: "state",
