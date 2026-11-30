@@ -13,6 +13,8 @@ interface IPropTypes {
     asText?: boolean;
     disablePopover?: boolean;
     showCountryFlag?: boolean;
+    /** Extra badges shown after the user group badges */
+    badges?: React.ReactNode;
     onClick?: () => void;
 }
 
@@ -25,6 +27,7 @@ export default function UserDisplay({
     tooltips,
     disablePopover = false,
     showCountryFlag = false,
+    badges,
     onClick,
 }: IPropTypes) {
     let userGroups: BadgedUserGroup[] | null;
@@ -43,7 +46,7 @@ export default function UserDisplay({
     };
 
     return (
-        <Group align="center" gap="sm">
+        <Group align="center" gap="sm" wrap="nowrap">
             <Avatar
                 src={avatarUrl ?? user?.avatarUrl}
                 size={40}
@@ -60,7 +63,7 @@ export default function UserDisplay({
                     disablePopover={disablePopover}
                     onClick={onClick ? () => onClick() : undefined}
                 />
-                <Group gap="0.5rem" align="center">
+                <Group gap="0.5rem" align="center" wrap="nowrap">
                     {showCountryFlag && user?.country && <CountryFlag country={user.country} />}
                     {group && BADGED_USER_GROUPS.some((g) => g === group) && (
                         <UserGroupBadge group={group} tooltip={tooltips} />
@@ -68,6 +71,7 @@ export default function UserDisplay({
                     {userGroups?.map((g) => (
                         <UserGroupBadge key={g} group={g} tooltip={tooltips} />
                     ))}
+                    {badges}
                 </Group>
             </Stack>
         </Group>
