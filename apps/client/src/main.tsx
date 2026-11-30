@@ -10,7 +10,7 @@ import ReactScan from "./components/base/ReactScan";
 import VersionChecker from "./components/base/VersionChecker";
 import OsuApiBanner from "./components/base/OsuApiBanner";
 import Spotlight from "./components/common/Spotlight";
-import SnowOverlay from "./components/base/SnowOverlay";
+import SnowOverlay from "./components/seasonal/SnowOverlay";
 import AppErrorBoundary from "./components/base/AppErrorBoundary";
 
 const queryClient = new QueryClient({

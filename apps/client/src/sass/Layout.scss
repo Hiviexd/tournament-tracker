@@ -35,7 +35,24 @@
 }
 
 .page-header {
+    position: relative;
     margin: 0;
+
+    .santa-hat {
+        position: absolute;
+        top: -22px;
+        left: -8px;
+        width: 52px;
+        transform: rotate(-25deg);
+
+        @media (min-width: 48em) {
+            left: -16px;
+        }
+
+        pointer-events: none;
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+    }
+
     font-size: 1.5rem;
     padding: 1.4rem;
     font-weight: 600;
@@ -75,7 +92,7 @@
 .main-layout:has(> .layout-body > .page-sections) {
     background-color: transparent;
 
-    > .layout-body {
+    >.layout-body {
         padding: 0 !important;
         box-shadow: none;
     }
@@ -129,7 +146,7 @@
     align-items: center;
     margin: 0 auto;
 
-    > a {
+    >a {
         display: flex;
     }
 
