@@ -39,6 +39,7 @@ export default function UserMenu({ user }: IProps) {
                         style={{
                             borderColor: hovered || menuOpened ? "var(--mantine-color-primary-4)" : "transparent",
                         }}
+                        imageProps={{ draggable: false }}
                     />
                 </Menu.Target>
                 <Menu.Dropdown>

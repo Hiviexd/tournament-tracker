@@ -39,6 +39,7 @@ export default function Header({ mobileHeaderOpened, mobileHeaderToggle }: IProp
                                 alt="Logo"
                                 className="logo-image"
                                 style={{ maxWidth: "35px", maxHeight: "35px" }}
+                                draggable={false}
                             />
                         </Link>
                         <SearchButton visibleFrom="md" />
