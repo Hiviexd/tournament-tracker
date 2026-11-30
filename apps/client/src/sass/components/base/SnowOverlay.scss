@@ -1,0 +1,50 @@
+.snow-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    contain: strict;
+}
+
+.snow-overlay__flake {
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    animation: snow-fall var(--fall-duration) linear var(--fall-delay) infinite;
+    will-change: transform;
+}
+
+.snow-overlay__dot {
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.4);
+    animation: snow-sway var(--sway-duration) ease-in-out var(--sway-delay) infinite alternate;
+    will-change: transform;
+}
+
+@keyframes snow-fall {
+    from {
+        transform: translateY(-20px);
+    }
+    to {
+        transform: translateY(calc(100vh + 20px));
+    }
+}
+
+@keyframes snow-sway {
+    from {
+        transform: translateX(calc(var(--sway) * -1));
+    }
+    to {
+        transform: translateX(var(--sway));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .snow-overlay {
+        display: none;
+    }
+}
