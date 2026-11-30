@@ -136,6 +136,7 @@ export const routes: IRoute[] = [
             { title: "Users", link: "/users", icon: "users-gear", permissions: ["committee"] },
             { title: "Watchlist", link: "/watchlist", icon: "user-shield", permissions: ["committee"] },
             { title: "Logs", link: "/logs", icon: "history", permissions: ["committee"] },
+            { title: "Stats", link: "/stats", icon: "chart-line", permissions: ["committee"] },
             {
                 title: "Templates",
                 link: "/templates",

@@ -32,6 +32,7 @@ import WatchlistPage from "../pages/WatchlistPage";
 import NotificationJobsPage from "../pages/NotificationJobsPage";
 import ChecklistPage from "../pages/ChecklistPage";
 import NewsPage from "../pages/NewsPage";
+import StatsPage from "../pages/StatsPage";
 
 interface RouteConfig {
     path: string;
@@ -279,6 +280,13 @@ const routes: RouteConfig[] = [
         title: "Notification Jobs",
         icon: "bell",
         permissions: ["admin"],
+    },
+    {
+        path: "/stats",
+        page: <StatsPage />,
+        title: "Stats",
+        icon: "chart-line",
+        permissions: ["committee"],
     },
     {
         path: "/watchlist",

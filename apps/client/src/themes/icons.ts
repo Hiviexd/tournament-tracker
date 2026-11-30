@@ -115,11 +115,19 @@ import {
     faUpRightFromSquare,
     faBell,
     faHeartPulse,
+    faChartLine,
+    faSort,
+    faSortUp,
+    faSortDown,
 } from "@fortawesome/free-solid-svg-icons";
 
 export default function loadIcons() {
     library.add(
         fab,
+        faChartLine,
+        faSort,
+        faSortUp,
+        faSortDown,
         faGoogle,
         faSignOutAlt,
         faUserCircle,

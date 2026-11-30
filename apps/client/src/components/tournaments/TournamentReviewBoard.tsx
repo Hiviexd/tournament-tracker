@@ -50,6 +50,10 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
             new Date(b.startedReviewAt || b.createdAt).getTime() - new Date(a.startedReviewAt || a.createdAt).getTime(),
     );
 
+    // contests assign the whole CC, so there can be more than the usual two reviewers
+    const reviewerColumns = Math.max(2, ...tournaments.map((t) => t.assignedReviewers?.length ?? 0));
+    const reviewerIndexes = Array.from({ length: reviewerColumns }, (_, i) => i);
+
     return (
         <Card shadow="sm" p="lg">
             <ScrollArea>
@@ -57,8 +61,9 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
                     <Table.Thead>
                         <Table.Tr>
                             <Table.Th>Tournament Name</Table.Th>
-                            <Table.Th>Reviewer 1</Table.Th>
-                            <Table.Th>Reviewer 2</Table.Th>
+                            {reviewerIndexes.map((i) => (
+                                <Table.Th key={i}>Reviewer {i + 1}</Table.Th>
+                            ))}
                             <Table.Th>Review Start Date</Table.Th>
                             <Table.Th ta="center">Thread</Table.Th>
                         </Table.Tr>
@@ -75,9 +80,9 @@ export default function TournamentReviewBoard({ tournaments }: IProps) {
                                         </Text>
                                     </Table.Td>
 
-                                    <Table.Td>{getReviewerStatus(tournament, 0) || "-"}</Table.Td>
-
-                                    <Table.Td>{getReviewerStatus(tournament, 1) || "-"}</Table.Td>
+                                    {reviewerIndexes.map((i) => (
+                                        <Table.Td key={i}>{getReviewerStatus(tournament, i) || "-"}</Table.Td>
+                                    ))}
 
                                     <Table.Td>
                                         {tournament.startedReviewAt ? (
