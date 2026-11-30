@@ -42,7 +42,7 @@ export default function StatTile({
                         <FontAwesomeIcon
                             icon="info-circle"
                             size="xs"
-                            style={{ color: "var(--mantine-color-dimmed)", cursor: "help" }}
+                            style={{ color: "var(--mantine-color-dimmed)" }}
                         />
                     </Tooltip>
                 )}
