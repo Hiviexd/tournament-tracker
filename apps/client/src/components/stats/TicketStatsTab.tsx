@@ -41,7 +41,9 @@ export default function TicketStatsTab({ type, range }: IProps) {
     return (
         <Stack gap="lg">
             <Stack gap="xs">
-                <Title order={4}>Right now</Title>
+                <Title order={4} className="header-border-left">
+                    Right now
+                </Title>
                 <SimpleGrid cols={{ base: 2, md: 5 }}>
                     <StatTile label="Open tickets" value={now.openTickets} icon="envelope" color="info" />
                     <StatTile label="Open reports" value={now.openReports} icon="flag" color="orange" />
@@ -73,7 +75,9 @@ export default function TicketStatsTab({ type, range }: IProps) {
             </Stack>
 
             <Stack gap="xs">
-                <Title order={4}>Opened in this range</Title>
+                <Title order={4} className="header-border-left">
+                    Opened in this range
+                </Title>
                 <SimpleGrid cols={{ base: 2, md: 3 }}>
                     <StatTile label="Tickets" value={opened.tickets} icon="envelope" color="info" />
                     <StatTile

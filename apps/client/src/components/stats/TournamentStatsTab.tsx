@@ -50,7 +50,9 @@ export default function TournamentStatsTab({ type, range }: IProps) {
     return (
         <Stack gap="lg">
             <Stack gap="xs">
-                <Title order={4}>Right now</Title>
+                <Title order={4} className="header-border-left">
+                    Right now
+                </Title>
                 <SimpleGrid cols={{ base: 2, md: 4 }}>
                     <StatTile
                         label="In review"
@@ -82,7 +84,9 @@ export default function TournamentStatsTab({ type, range }: IProps) {
             </Stack>
 
             <Stack gap="xs">
-                <Title order={4}>Requested in this range</Title>
+                <Title order={4} className="header-border-left">
+                    Requested in this range
+                </Title>
                 <SimpleGrid cols={{ base: 2, md: 4 }}>
                     <StatTile
                         label="Requests"

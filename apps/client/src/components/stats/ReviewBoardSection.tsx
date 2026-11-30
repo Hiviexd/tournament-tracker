@@ -17,7 +17,9 @@ export default function ReviewBoardSection({ type }: IProps) {
 
     return (
         <Stack gap="xs">
-            <Title order={4}>Review board</Title>
+            <Title order={4} className="header-border-left">
+                Review board
+            </Title>
             <PaginatedListing
                 page={page}
                 onPageChange={setPage}

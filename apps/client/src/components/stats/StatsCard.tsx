@@ -9,7 +9,9 @@ interface IProps {
 export default function StatsCard({ title, description, children }: IProps) {
     return (
         <Card withBorder padding="md">
-            <Title order={5}>{title}</Title>
+            <Title order={5} className="header-border-left">
+                {title}
+            </Title>
             {description && (
                 <Text size="xs" c="dimmed" mt={2}>
                     {description}
