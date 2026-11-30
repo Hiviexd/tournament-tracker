@@ -7,10 +7,8 @@ export interface TableSortState<K extends string> {
     direction: SortDirection;
 }
 
-/** Compares two rows for the given direction */
 export type SortComparator<T> = (a: T, b: T, direction: SortDirection) => number;
 
-/** Orders two values that are both present, ascending */
 function nullsLast<V>(compareAsc: (x: V, y: V) => number) {
     return <T>(get: (row: T) => V | null | undefined): SortComparator<T> =>
         (a, b, direction) => {
@@ -75,7 +73,6 @@ export function useTableSort<T, K extends string>(
                 : { key, direction: initialDirection(key) },
         );
 
-    /** Props for the `SortableTh` of a column */
     const getThProps = (key: K) => ({
         active: sort.key === key,
         direction: sort.direction,
