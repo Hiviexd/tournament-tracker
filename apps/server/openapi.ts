@@ -876,18 +876,27 @@ List endpoints take a \`page\` query parameter. Page sizes are fixed per endpoin
                     "400": { $ref: "#/components/responses/InvalidId" },
                     "401": { $ref: "#/components/responses/Unauthorized" },
                     "403": {
-                        description: "Missing scope, or the vote is still ongoing or not public",
+                        description: "Missing scope",
                         content: {
                             "application/json": {
                                 schema: { $ref: "#/components/schemas/Error" },
                                 examples: {
                                     missingScope: { value: { error: "Missing required scope" } },
-                                    notPublic: { value: { error: "You can only view concluded public votes" } },
                                 },
                             },
                         },
                     },
-                    "404": { $ref: "#/components/responses/NotFound" },
+                    "404": {
+                        description: "No vote exists with this ID, or the vote is still ongoing or not public",
+                        content: {
+                            "application/json": {
+                                schema: { $ref: "#/components/schemas/Error" },
+                                examples: {
+                                    object: { value: { error: "Object not found" } },
+                                },
+                            },
+                        },
+                    },
                     "429": { $ref: "#/components/responses/RateLimited" },
                 },
             },

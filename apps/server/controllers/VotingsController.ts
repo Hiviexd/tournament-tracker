@@ -126,9 +126,9 @@ class VotingsController {
             .populate(DEFAULT_POPULATE)
             .orFail();
 
-        // Non-committee members can only view concluded public votes
+        // Non-committee members can only view concluded public votes.
         if ((!user || !user.isCommitteeOrAdmin) && (voting.isActive || !voting.isPublic)) {
-            return res.status(403).json({ error: "You can only view concluded public votes" });
+            return res.status(404).json({ error: "Vote not found" });
         }
 
         // Censor voting for non-committee members

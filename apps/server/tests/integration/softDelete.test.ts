@@ -217,6 +217,20 @@ describe("tournaments", () => {
     });
 });
 
+describe("hidden votings", () => {
+    it("answers 404 to users who can't view an active vote, like a vote that doesn't exist", async () => {
+        const votingId = await insertVoting();
+
+        expect((await get(`/api/votes/${votingId}`)).status).toBe(404);
+
+        await loginAs(["user"]);
+        expect((await get(`/api/votes/${votingId}`)).status).toBe(404);
+
+        await loginAs(["tc"]);
+        expect((await get(`/api/votes/${votingId}`)).status).toBe(200);
+    });
+});
+
 describe("votings", () => {
     let votingId: string;
 

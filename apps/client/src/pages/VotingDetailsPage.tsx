@@ -5,6 +5,7 @@ import { useVoting } from "../hooks/useVotings";
 import { useAtom } from "jotai";
 import { loggedInUserAtom } from "../store/atoms";
 import DeletedReadOnly from "../components/common/DeletedReadOnly";
+import { isApiError } from "@tc/utils/client";
 
 // Mantine
 import { Stack, Card, Skeleton, Group, Divider } from "@mantine/core";
@@ -92,7 +93,8 @@ export default function VotingDetailsPage() {
     const { votingId } = useParams();
     const navigate = useNavigate();
     const [loggedInUser] = useAtom(loggedInUserAtom);
-    const { data: voting, isLoading } = useVoting(votingId!);
+    const { data: voting, isLoading, error } = useVoting(votingId!);
+    const loadFailed = !!error && !(isApiError(error) && (error.status === 403 || error.status === 404));
     const [editModalOpened, { close: closeEditModal }] = useDisclosure(false);
 
     useDocumentTitle(voting?.title ? `${voting.title} | Vote Details` : "Vote Details | Tournament Tracker");
@@ -101,10 +103,15 @@ export default function VotingDetailsPage() {
         <>
             {isLoading ? (
                 <VotingDetailsLoadingState />
-            ) : voting.error ? (
+            ) : !voting || voting.error ? (
                 <EmptyState
                     icon="poll-h"
-                    title="Vote not found..."
+                    title={loadFailed ? "Error loading vote" : "Vote not found..."}
+                    description={
+                        loadFailed
+                            ? "Try refreshing the page"
+                            : "This vote does not exist or you don't have permission to view it"
+                    }
                     returnLink="/votes"
                     returnText="Return to votes list"
                 />
