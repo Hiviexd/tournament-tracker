@@ -3,7 +3,7 @@ import { prefersReducedMotion } from "./motion";
 // Short-lived particle bursts (confetti, smoke, hearts...). Imperative DOM in one shared fixed layer, so bursts
 // cost no React renders and can't grow the page's scroll area. Positions are viewport px, speeds per 60fps frame.
 
-export type ParticleKind = "rect" | "circle" | "heart" | "star";
+export type ParticleKind = "rect" | "streak" | "circle" | "heart" | "star" | "petal";
 
 export interface BurstOptions {
     x: number;
@@ -43,6 +43,7 @@ interface Particle {
 function svgFor(kind: ParticleKind) {
     if (kind === "heart") return '<svg viewBox="0 0 24 22"><path d="M12 21 C2 14 0 9 3 4 C6 0 10 1 12 5 C14 1 18 0 21 4 C24 9 22 14 12 21 Z" fill="currentColor"/></svg>';
     if (kind === "star") return '<svg viewBox="0 0 24 24"><path d="M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z" fill="currentColor"/></svg>';
+    if (kind === "petal") return '<svg viewBox="0 0 20 24"><path d="M10 24 C2 18 0 8 6 2 L10 5 L14 2 C20 8 18 18 10 24 Z" fill="currentColor"/></svg>';
     return null;
 }
 
@@ -57,7 +58,8 @@ function createElement(kind: ParticleKind, size: number, color: string) {
     const el = document.createElement("div");
     el.className = "decoration-particle";
     el.style.width = `${size}px`;
-    el.style.height = `${kind === "rect" ? size * 0.6 : size}px`;
+    const heights = { rect: 0.6, streak: 0.15 } as const;
+    el.style.height = `${size * (kind === "rect" || kind === "streak" ? heights[kind] : 1)}px`;
     el.style.color = color;
 
     const svg = svgFor(kind);
@@ -65,6 +67,7 @@ function createElement(kind: ParticleKind, size: number, color: string) {
     else {
         el.style.background = color;
         if (kind === "circle") el.style.borderRadius = "50%";
+        if (kind === "streak") el.style.borderRadius = "999px";
     }
     return el;
 }
@@ -128,7 +131,8 @@ export function burst(options: BurstOptions) {
             y: options.y,
             vx: Math.sin(angle) * speed,
             vy: -Math.cos(angle) * speed,
-            rotation: random(0, 360),
+            // Streaks point the way they travel; everything else starts at any angle
+            rotation: options.kind === "streak" ? (angle * 180) / Math.PI - 90 : random(0, 360),
             spin: random(-1, 1) * (options.spin ?? 0),
             gravity: options.gravity ?? 0,
             drag: options.drag ?? 1,

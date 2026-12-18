@@ -16,9 +16,14 @@
 
 // The corner ignores the pointer; interactive decorations opt back in
 .page-header .seasonal-corner {
+    // An outer <svg> is hit across its whole box, so only what it draws takes the pointer
     .decoration-clickable {
-        pointer-events: visiblePainted;
+        pointer-events: none;
         cursor: pointer;
+
+        * {
+            pointer-events: visiblePainted;
+        }
     }
 
     .decoration-grabbable {
@@ -58,6 +63,14 @@
 
     .seasonal-corner--stPatricks {
         @include corner(44px, -18px, -15px, -20px, -30deg);
+    }
+
+    .seasonal-corner--spring {
+        @include corner(56px, -18px, -18px, -22px, -12deg);
+    }
+
+    .seasonal-corner--summer {
+        @include corner(44px, -32px, -16px, -20px, -15deg);
     }
 
     .seasonal-corner--autumn {

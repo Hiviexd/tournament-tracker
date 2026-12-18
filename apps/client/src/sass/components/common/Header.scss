@@ -35,6 +35,19 @@
     }
 }
 
+// See-through before scrolling, so its empty space passes clicks on to what shows behind it (the seasonal decoration
+// peeking up from the page header); only its controls stay clickable
+.header:not(.scrolled) {
+    pointer-events: none;
+
+    a,
+    button,
+    input,
+    .user-avatar {
+        pointer-events: auto;
+    }
+}
+
 .header.scrolled {
     @include mixins.glass-bg(var(--mantine-color-primary-11), false);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
