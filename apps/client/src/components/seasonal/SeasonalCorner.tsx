@@ -5,6 +5,7 @@ import BunnyEars from "./decorations/BunnyEars";
 import Cupcake from "./decorations/Cupcake";
 import HeartArrow from "./decorations/HeartArrow";
 import Lantern from "./decorations/Lantern";
+import MapleLeaf from "./decorations/MapleLeaf";
 import PartyHat from "./decorations/PartyHat";
 import SantaHat from "./decorations/SantaHat";
 import Shamrock from "./decorations/Shamrock";
@@ -17,6 +18,7 @@ const DECORATIONS = {
     valentines: HeartArrow,
     stPatricks: Shamrock,
     easter: BunnyEars,
+    autumn: MapleLeaf,
     halloween: Spider,
     christmas: SantaHat,
 } satisfies Record<Season, () => ReactElement>;

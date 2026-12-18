@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEve
 import DecorationLayer from "./DecorationLayer";
 import {
     clamp,
+    rotationOf,
     setPageCursor,
     stepSpring,
     useAnimationFrame,
@@ -35,14 +36,6 @@ interface Pose {
     vx: number;
     vy: number;
     angle: Spring;
-}
-
-/** Rotation of an element's CSS transform, in degrees. */
-function rotationOf(element: Element) {
-    const transform = getComputedStyle(element).transform;
-    if (!transform || transform === "none") return 0;
-    const [a, b] = transform.slice(transform.indexOf("(") + 1).split(",").map(Number);
-    return (Math.atan2(b, a) * 180) / Math.PI;
 }
 
 export default function SantaHat() {

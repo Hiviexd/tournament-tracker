@@ -60,6 +60,20 @@
         @include corner(44px, -18px, -15px, -20px, -30deg);
     }
 
+    .seasonal-corner--autumn {
+        @include corner(40px, -20px, -12px, -20px, -30deg);
+
+        .maple-leaf__art {
+            transform-box: view-box;
+            transform-origin: 45% 95%; // the stem's end
+            animation: maple-leaf-grow 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+        }
+
+        .is-cracking .maple-leaf__art {
+            animation: maple-leaf-shake 0.22s linear;
+        }
+    }
+
     .seasonal-corner--lunarNewYear {
         @include corner(32px, 0px, -10px, -10px);
 
@@ -244,6 +258,25 @@
 @keyframes shamrock-spin {
     to {
         transform: rotateY(1080deg);
+    }
+}
+
+@keyframes maple-leaf-grow {
+    from {
+        transform: scale(0.2);
+        opacity: 0;
+    }
+}
+
+@keyframes maple-leaf-shake {
+    25% {
+        transform: translate(-0.8px, 0.4px) rotate(-2deg);
+    }
+    50% {
+        transform: translate(0.8px, -0.4px) rotate(2deg);
+    }
+    75% {
+        transform: translate(-0.5px, 0) rotate(-1deg);
     }
 }
 

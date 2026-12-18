@@ -5,6 +5,7 @@ export type Season =
     | "valentines"
     | "stPatricks"
     | "easter"
+    | "autumn"
     | "halloween"
     | "christmas";
 
@@ -83,6 +84,7 @@ export function getActiveSeason(date: Date = new Date()): Season | null {
     if (within(date, [1, 1], 0, 6)) return "newYear";
     if (within(date, [3, 17], 2, 0)) return "stPatricks";
     if (within(date, getEasterSunday(year), 2, 1)) return "easter"; // Good Friday to Easter Monday
+    if (month === 9) return "autumn";
     if (month === 10) return "halloween";
     if (month === 12) return "christmas";
     return null;
