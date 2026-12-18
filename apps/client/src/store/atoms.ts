@@ -15,6 +15,8 @@ export const tournamentViewModeAtom = atom<"cards" | "table" | "review">(
     getSavedPreference("tournaments_view_mode", "cards"),
 );
 export const seasonalEffectsAtom = atom<boolean>(getSavedPreference<boolean>("seasonal_effects", true));
+// Debug only
+export const seasonalDateOverrideAtom = atom<Date | null>(null);
 
 /* Auth */
 export const csrfTokenAtom = atom<string | null>(null);

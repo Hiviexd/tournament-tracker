@@ -1,0 +1,271 @@
+.page-header .seasonal-corner {
+    position: absolute;
+    line-height: 0;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+
+    > svg,
+    > img {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+    }
+}
+
+// Mobile offsets are smaller: the page has less side padding there.
+@mixin corner($width, $top, $left-mobile, $left-desktop, $rotate: 0deg) {
+    width: $width;
+    top: $top;
+    left: $left-mobile;
+    transform: rotate($rotate);
+
+    @media (min-width: 48em) {
+        left: $left-desktop;
+    }
+}
+
+.page-header {
+    .seasonal-corner--christmas {
+        @include corner(52px, -22px, -8px, -16px, -25deg);
+    }
+
+    .seasonal-corner--newYear {
+        @include corner(46px, -35px, -25px, -28px, -40deg);
+    }
+
+    .seasonal-corner--birthday {
+        @include corner(40px, -35px, -20px, -20px, -20deg);
+    }
+
+    .seasonal-corner--valentines {
+        @include corner(54px, -20px, -20px, -25px, -20deg);
+    }
+
+    .seasonal-corner--stPatricks {
+        @include corner(44px, -18px, -15px, -20px, -30deg);
+    }
+
+    .seasonal-corner--lunarNewYear {
+        @include corner(32px, 0px, -10px, -10px);
+
+        > svg {
+            transform-origin: 50% 0; // the hook
+            pointer-events: auto;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        &.is-active {
+            z-index: 1000;
+        }
+
+        .lantern__body {
+            animation: lantern-appear 0.3s ease-out;
+        }
+    }
+
+    .seasonal-corner--halloween {
+        @include corner(24px, 0px, -2px, -2px);
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+
+        .spider__hit {
+            pointer-events: all;
+            cursor: grab;
+        }
+
+        .spider__body {
+            transform-box: fill-box;
+            transform-origin: 50% 50%;
+            animation: spider-appear 0.3s ease-out;
+        }
+
+        .is-squished {
+            .spider__hit {
+                pointer-events: none;
+            }
+
+            .spider__body {
+                transform: scale(1.5, 0.3);
+                opacity: 0;
+                animation: spider-squish 2.5s ease-out;
+            }
+
+            .spider__splat {
+                opacity: 0;
+                animation: spider-splat 3s ease-out;
+            }
+        }
+    }
+
+    // Clips only below the header's top edge, so the ears look tucked behind it but can twitch freely
+    .seasonal-corner--easter {
+        width: 40px;
+        top: auto;
+        bottom: 100%;
+        left: 12px;
+        filter: none;
+
+        > svg {
+            clip-path: inset(-100% -100% 0 -100%);
+        }
+
+        ellipse {
+            pointer-events: visiblePainted;
+        }
+    }
+}
+
+.seasonal-corner__flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: seasonal-flicker 1.4s ease-in-out infinite;
+}
+
+.seasonal-corner__ear {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: seasonal-twitch 7s ease-in-out infinite;
+}
+
+.seasonal-corner__ear-hover {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+
+    &--left {
+        --twitch-angle: -16deg;
+    }
+
+    &--right {
+        --twitch-angle: 16deg;
+    }
+
+    .is-twitching & {
+        animation: seasonal-hover-twitch 0.5s ease-out;
+    }
+}
+
+// A fixed, clipped layer: nothing inside it can grow the page's scroll area
+.lantern-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+
+    > svg {
+        position: absolute;
+        display: block;
+        height: auto;
+        overflow: visible;
+        transform-origin: 50% 0;
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+    }
+}
+
+@keyframes seasonal-hover-twitch {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+    30% {
+        transform: rotate(var(--twitch-angle));
+    }
+    65% {
+        transform: rotate(calc(var(--twitch-angle) * -0.3));
+    }
+}
+
+@keyframes lantern-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes spider-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes spider-squish {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    6% {
+        transform: scale(1.6, 0.25);
+    }
+    12%,
+    70% {
+        transform: scale(1.5, 0.3);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1.5, 0.3);
+        opacity: 0;
+    }
+}
+
+@keyframes spider-splat {
+    0% {
+        transform: scale(0.3);
+        opacity: 0;
+    }
+    8%,
+    70% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 0;
+    }
+}
+
+@keyframes seasonal-flicker {
+    0%,
+    100% {
+        transform: scale(1, 1);
+    }
+    30% {
+        transform: scale(0.9, 1.08) rotate(-4deg);
+    }
+    60% {
+        transform: scale(1.06, 0.92) rotate(3deg);
+    }
+}
+
+@keyframes seasonal-twitch {
+    0%,
+    88%,
+    100% {
+        transform: rotate(0);
+    }
+    91% {
+        transform: rotate(14deg);
+    }
+    94% {
+        transform: rotate(4deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .seasonal-corner,
+    .seasonal-corner * {
+        animation: none !important;
+    }
+}
+
+// Set on <html> while held: a dragged decoration can trail the pointer off its hit area, flickering the cursor
+html.is-holding-spider,
+html.is-holding-spider * {
+    cursor: grab !important;
+}
+
+html.is-holding-lantern,
+html.is-holding-lantern * {
+    cursor: grabbing !important;
+    user-select: none !important;
+}

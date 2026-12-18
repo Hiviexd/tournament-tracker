@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties } from "react";
-import { useDecemberEffects } from "../../hooks/useDecemberEffects";
+import { useActiveSeason } from "../../hooks/useActiveSeason";
 
 const FLAKE_COUNT = 50;
 
@@ -25,7 +25,7 @@ function createFlakes() {
 
 export default function SnowOverlay() {
     const isSingleCpu = navigator.hardwareConcurrency === 1;
-    const enabled = useDecemberEffects() && !isSingleCpu;
+    const enabled = useActiveSeason() === "christmas" && !isSingleCpu;
 
     const flakes = useMemo(() => (enabled ? createFlakes() : []), [enabled]);
 

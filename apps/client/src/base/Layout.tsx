@@ -14,7 +14,7 @@ import MobileNavbar from "../components/common/header/MobileNavbar";
 import Footer from "../components/base/Footer";
 import ScrollToTopButton from "../components/base/ScrollToTopButton";
 import EnvironmentBanner from "../components/base/EnvironmentBanner";
-import SantaHat from "../components/seasonal/SantaHat";
+import SeasonalCorner from "../components/seasonal/SeasonalCorner";
 
 // fontawesome icons
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
@@ -93,7 +93,7 @@ export default function Layout({ page, title, icon = "trophy", parent, banner }:
                     {banner && <div className="layout-banner">{banner}</div>}
                     <div className="main-layout">
                         <Container fluid className="page-header">
-                            <SantaHat />
+                            <SeasonalCorner />
                             <Flex align="center" gap="md">
                                 <FontAwesomeIcon icon={icon} />
                                 {title && (

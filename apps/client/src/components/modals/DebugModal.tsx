@@ -1,6 +1,7 @@
-import { Modal, Stack } from "@mantine/core";
+import { Divider, Modal, Stack } from "@mantine/core";
 import { useAtom } from "jotai";
 import SessionEditor from "./debug/SessionEditor";
+import SeasonalDateEditor from "./debug/SeasonalDateEditor";
 import { loggedInUserAtom } from "../../store/atoms";
 
 interface IProps {
@@ -16,6 +17,8 @@ export default function DebugModal({ opened, onClose }: IProps) {
         <Modal opened={opened} onClose={onClose} title="Debug Tools" size="md">
             <Stack>
                 <SessionEditor />
+                <Divider />
+                <SeasonalDateEditor />
             </Stack>
         </Modal>
     );

@@ -88,7 +88,7 @@ export default function ThemeCustomizeModal({ opened, onClose }: IProps) {
                             Seasonal Effects
                         </Text>
                         <Text size="xs" c="dimmed">
-                            Enable seasonal effects on the website (December snow, etc.)
+                            Show holiday decorations and effects on the website
                         </Text>
                     </div>
                     <Switch checked={seasonalEffects} onChange={handleSeasonalEffectsChange} />
