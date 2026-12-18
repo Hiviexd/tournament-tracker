@@ -1,7 +1,7 @@
 import { SimpleGrid, Stack, Text } from "@mantine/core";
 import { BarChart } from "@mantine/charts";
 import { TournamentType } from "@tc/types/Tournament";
-import { StatsRange } from "@tc/types/Stats";
+import { IStatsPeriod } from "@tc/types/Stats";
 import { useReviewStatsOverview } from "../../hooks/useStats";
 import AlertText from "../common/AlertText";
 import StatTile from "./StatTile";
@@ -16,11 +16,11 @@ import { formatDays, formatMonth, formatPercent, VERDICT_META } from "./statsFor
 
 interface IProps {
     type: TournamentType;
-    range: StatsRange;
+    period: IStatsPeriod;
 }
 
-export default function ReviewStatsTab({ type, range }: IProps) {
-    const { data, isLoading } = useReviewStatsOverview(type, range);
+export default function ReviewStatsTab({ type, period }: IProps) {
+    const { data, isLoading } = useReviewStatsOverview(type, period);
 
     if (isLoading) return <StatsTabSkeleton />;
     if (!data?.totals) return <AlertText type="danger">Failed to load review stats!</AlertText>;
@@ -118,7 +118,7 @@ export default function ReviewStatsTab({ type, range }: IProps) {
                 />
             </StatsCard>
 
-            <UserReviewStatsSection type={type} range={range} options={data.reviewerOptions} />
+            <UserReviewStatsSection type={type} period={period} options={data.reviewerOptions} />
         </Stack>
     );
 }

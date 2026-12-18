@@ -51,9 +51,10 @@ export interface StatTournament {
     isActive: boolean;
     createdAt: Date;
     startedReviewAt?: Date | null;
+    endDate?: Date | null;
     modes?: string[];
-    tags?: string[];
     hosts?: Types.ObjectId[];
+    winners?: Types.ObjectId[];
     assignedReviewers?: Types.ObjectId[];
     reviewHistory?: { user: Types.ObjectId; action: "assign" | "remove" | "initial"; createdAt: Date }[];
     logs?: { action: string; createdAt: Date }[];
@@ -91,7 +92,19 @@ export function reviewCreatedAt(review: StatReview): Date {
     return review.createdAt ? new Date(review.createdAt) : objectIdTime(review._id);
 }
 
-export function rangeStart(range: StatsRange, now: Date): Date | null {
+export type PresetRange = Exclude<StatsRange, "custom">;
+
+/** A preset range, or a custom one from `from` to `to`, both inclusive */
+export type StatsPeriod = { range: PresetRange } | { range: "custom"; from: Date; to: Date };
+
+/** The resolved time window: `since` is null for all time, `until` is never past now */
+export interface StatsWindow {
+    range: StatsRange;
+    since: Date | null;
+    until: Date;
+}
+
+export function rangeStart(range: PresetRange, now: Date): Date | null {
     const months = { "3m": 3, "6m": 6, "1y": 12, all: 0 }[range];
     if (!months) return null;
     const since = new Date(now);
@@ -99,7 +112,21 @@ export function rangeStart(range: StatsRange, now: Date): Date | null {
     return since;
 }
 
-export const inRange = (date: Date, since: Date | null) => !since || date >= since;
+export function resolveWindow(period: StatsPeriod, now: Date): StatsWindow {
+    if (period.range === "custom") {
+        return { range: "custom", since: period.from, until: period.to < now ? period.to : now };
+    }
+    return { range: period.range, since: rangeStart(period.range, now), until: now };
+}
+
+export const inRange = (date: Date, window: StatsWindow) =>
+    (!window.since || date >= window.since) && date <= window.until;
+
+export const windowFields = (window: StatsWindow) => ({
+    range: window.range,
+    since: window.since?.toISOString() ?? null,
+    until: window.until.toISOString(),
+});
 
 export const monthKey = (date: Date) => date.toISOString().slice(0, 7);
 
@@ -280,15 +307,15 @@ function assignmentEvents(tournaments: StatTournament[]): AssignmentEvent[] {
 }
 
 /** Assignment numbers for one user: distinct tournaments assigned in range, and how many of those they reviewed */
-function assignmentSummary(events: AssignmentEvent[], rows: ReviewRow[], userId: string, since: Date | null) {
+function assignmentSummary(events: AssignmentEvent[], rows: ReviewRow[], userId: string, window: StatsWindow) {
     const assignedTournaments = new Set(
         events
-            .filter((e) => e.userId === userId && e.action !== "remove" && inRange(e.at, since))
+            .filter((e) => e.userId === userId && e.action !== "remove" && inRange(e.at, window))
             .map((e) => idOf(e.tournament._id)),
     );
     const reviewedTournaments = new Set(rows.filter((r) => r.authorId === userId).map((r) => idOf(r.tournament._id)));
     const completed = [...assignedTournaments].filter((id) => reviewedTournaments.has(id)).length;
-    const removals = events.filter((e) => e.userId === userId && e.action === "remove" && inRange(e.at, since)).length;
+    const removals = events.filter((e) => e.userId === userId && e.action === "remove" && inRange(e.at, window)).length;
 
     return {
         assigned: assignedTournaments.size,
@@ -301,11 +328,11 @@ export function computeTournamentStats(
     tournaments: StatTournament[],
     users: Map<string, StatUser>,
     type: TournamentType,
-    range: StatsRange,
+    period: StatsPeriod,
     now: Date,
 ): ITournamentStatsResponse {
-    const since = rangeStart(range, now);
-    const requested = tournaments.filter((t) => inRange(new Date(t.createdAt), since));
+    const window = resolveWindow(period, now);
+    const requested = tournaments.filter((t) => inRange(new Date(t.createdAt), window));
     const byStatus = countBy(requested, (t) => t.status);
 
     const approved = byStatus.get("badgeApproved") ?? 0;
@@ -325,14 +352,17 @@ export function computeTournamentStats(
         return !min || d < min ? d : min;
     }, null);
     const requestsPerMonth = earliestRequest
-        ? monthKeys(since ?? earliestRequest, now).map((month) => ({ month, count: requestMonths.get(month) ?? 0 }))
+        ? monthKeys(window.since ?? earliestRequest, window.until).map((month) => ({
+              month,
+              count: requestMonths.get(month) ?? 0,
+          }))
         : [];
 
     // Decisions and pipeline timing: app-created tournaments only (imported ones have no status logs)
     const timings = tournaments
         .filter((t) => !isImportedTournament(t))
         .map(pipelineTiming)
-        .filter((t): t is PipelineTiming => !!t && inRange(t.decidedAt, since));
+        .filter((t): t is PipelineTiming => !!t && inRange(t.decidedAt, window));
 
     const decisionMonths = new Map<string, { approved: number; rejected: number }>();
     for (const t of timings) {
@@ -346,7 +376,7 @@ export function computeTournamentStats(
         null,
     );
     const decisionsPerMonth = earliestDecision
-        ? monthKeys(since ?? earliestDecision, now).map((month) => ({
+        ? monthKeys(window.since ?? earliestDecision, window.until).map((month) => ({
               month,
               ...(decisionMonths.get(month) ?? { approved: 0, rejected: 0 }),
           }))
@@ -373,10 +403,20 @@ export function computeTournamentStats(
         return { code, name, count };
     });
 
+    // Winners of tournaments that ended within the range; each tournament counts once per winner
+    const ended = tournaments.filter((t) => t.endDate && inRange(new Date(t.endDate), window));
+    const winCounts = countBy(
+        ended.flatMap((t) => [...new Set((t.winners ?? []).map(idOf))]),
+        (id) => id,
+    );
+    const topWinners = sortedCounts(winCounts, 10).flatMap(({ label, count }) => {
+        const user = users.get(label);
+        return user ? [{ userId: label, username: user.username, osuId: user.osuId, count }] : [];
+    });
+
     return {
         type,
-        range,
-        since: since?.toISOString() ?? null,
+        ...windowFields(window),
         now: {
             inReview: active.filter((t) => t.status === "reviewOngoing").length,
             changesRequested: active.filter((t) => t.status === "changesRequested").length,
@@ -409,13 +449,7 @@ export function computeTournamentStats(
         ).flatMap(({ label, count }) => (isGameMode(label) ? [{ mode: label, count }] : [])),
         topHosts,
         hostCountries,
-        topTags: sortedCounts(
-            countBy(
-                requested.flatMap((t) => (t.tags ?? []).map((tag) => tag.trim().toLowerCase())),
-                (tag) => tag,
-            ),
-            15,
-        ),
+        topWinners,
     };
 }
 
@@ -429,13 +463,13 @@ export function computeReviewStats(
     tournaments: StatTournament[],
     users: Map<string, StatUser>,
     type: TournamentType,
-    range: StatsRange,
+    period: StatsPeriod,
     now: Date,
 ): ComputedReviewStats {
-    const since = rangeStart(range, now);
+    const window = resolveWindow(period, now);
     const group = type === "tournament" ? "tc" : "cc";
     const allRows = reviewRows(tournaments);
-    const rows = allRows.filter((r) => inRange(r.createdAt, since));
+    const rows = allRows.filter((r) => inRange(r.createdAt, window));
     const events = assignmentEvents(tournaments);
     const days = turnaroundDays(rows);
 
@@ -448,7 +482,7 @@ export function computeReviewStats(
     }
     const earliest = rows.reduce<Date | null>((min, r) => (!min || r.createdAt < min ? r.createdAt : min), null);
     const reviewsPerMonth = earliest
-        ? monthKeys(since ?? earliest, now).map((month) => ({
+        ? monthKeys(window.since ?? earliest, window.until).map((month) => ({
               month,
               ...(monthly.get(month) ?? { approve: 0, changesRequested: 0, deny: 0 }),
           }))
@@ -466,7 +500,7 @@ export function computeReviewStats(
     // Per-reviewer table: anyone who reviewed or was assigned within the range
     const activeIds = new Set([
         ...rows.map((r) => r.authorId),
-        ...events.filter((e) => inRange(e.at, since)).map((e) => e.userId),
+        ...events.filter((e) => inRange(e.at, window)).map((e) => e.userId),
     ]);
     const reviewers: ReviewerSummaryWithoutUser[] = [...activeIds].flatMap((userId) => {
         const user = users.get(userId);
@@ -484,7 +518,7 @@ export function computeReviewStats(
                 isActiveReviewer: user.isActiveReviewer ?? true,
                 isMember: !!user.groups?.includes(group),
                 reviews: userRows.length,
-                ...assignmentSummary(events, allRows, userId, since),
+                ...assignmentSummary(events, allRows, userId, window),
                 turnaround: summarizeDurations(turnaroundDays(userRows)),
                 lastReviewAt: lastReview?.toISOString() ?? null,
             },
@@ -513,8 +547,7 @@ export function computeReviewStats(
 
     return {
         type,
-        range,
-        since: since?.toISOString() ?? null,
+        ...windowFields(window),
         totals: {
             reviews: rows.length,
             reviewers: new Set(rows.map((r) => r.authorId)).size,
@@ -536,13 +569,13 @@ export function computeUserReviewStats(
     tournaments: StatTournament[],
     user: StatUser,
     type: TournamentType,
-    range: StatsRange,
+    period: StatsPeriod,
     now: Date,
 ): IUserReviewStatsResponse {
-    const since = rangeStart(range, now);
+    const window = resolveWindow(period, now);
     const userId = idOf(user._id);
     const allRows = reviewRows(tournaments);
-    const rows = allRows.filter((r) => r.authorId === userId && inRange(r.createdAt, since));
+    const rows = allRows.filter((r) => r.authorId === userId && inRange(r.createdAt, window));
     const events = assignmentEvents(tournaments);
 
     const pendingNow = tournaments.filter(
@@ -557,7 +590,7 @@ export function computeUserReviewStats(
         allRows.filter((r) => r.authorId === userId).map((r) => [idOf(r.tournament._id), r.createdAt]),
     );
     const assignments: IUserReviewAssignmentRow[] = events
-        .filter((e) => e.userId === userId && inRange(e.at, since))
+        .filter((e) => e.userId === userId && inRange(e.at, window))
         .map((e) => {
             const tournament = { id: idOf(e.tournament._id), name: e.tournament.name, isActive: e.tournament.isActive };
             if (e.action === "remove") {
@@ -582,14 +615,13 @@ export function computeUserReviewStats(
 
     return {
         type,
-        range,
-        since: since?.toISOString() ?? null,
+        ...windowFields(window),
         user: { userId, username: user.username, osuId: user.osuId, isActiveReviewer: user.isActiveReviewer ?? true },
         // attached by the service, which loads the full user document
         profile: null,
         summary: {
             reviews: rows.length,
-            ...assignmentSummary(events, allRows, userId, since),
+            ...assignmentSummary(events, allRows, userId, window),
             turnaround: summarizeDurations(turnaroundDays(rows)),
             pendingNow,
             verdicts: verdictCounts(rows),
@@ -599,7 +631,7 @@ export function computeUserReviewStats(
 }
 
 const TOURNAMENT_FIELDS =
-    "name type status isActive createdAt startedReviewAt modes tags hosts assignedReviewers reviewHistory logs.action logs.createdAt reviews";
+    "name type status isActive createdAt startedReviewAt endDate modes hosts winners assignedReviewers reviewHistory logs.action logs.createdAt reviews";
 const USER_FIELDS = "username osuId groups isActiveReviewer country";
 /** Same fields the dashboard uses for user displays */
 export const DISPLAY_USER_FIELDS = "username osuId groups coverUrl country isActiveReviewer";
@@ -621,20 +653,22 @@ class StatsService {
         return new Map(users.map((u) => [idOf(u._id), u]));
     }
 
-    public async getTournamentStats(type: TournamentType, range: StatsRange): Promise<ITournamentStatsResponse> {
+    public async getTournamentStats(type: TournamentType, period: StatsPeriod): Promise<ITournamentStatsResponse> {
         const tournaments = await this.loadTournaments(type);
-        const users = await this.loadUsers(tournaments.flatMap((t) => (t.hosts ?? []).map(idOf)));
-        return computeTournamentStats(tournaments, users, type, range, new Date());
+        const users = await this.loadUsers(
+            tournaments.flatMap((t) => [...(t.hosts ?? []), ...(t.winners ?? [])].map(idOf)),
+        );
+        return computeTournamentStats(tournaments, users, type, period, new Date());
     }
 
-    public async getReviewStats(type: TournamentType, range: StatsRange): Promise<IReviewStatsResponse> {
+    public async getReviewStats(type: TournamentType, period: StatsPeriod): Promise<IReviewStatsResponse> {
         const tournaments = (await this.loadTournaments(type)).filter((t) => !isImportedTournament(t));
         const userIds = tournaments.flatMap((t) => [
             ...(t.reviews ?? []).flatMap((r) => (r?.author ? [idOf(r.author)] : [])),
             ...(t.reviewHistory ?? []).map((e) => idOf(e.user)),
         ]);
         const users = await this.loadUsers(userIds);
-        const stats = computeReviewStats(tournaments, users, type, range, new Date());
+        const stats = computeReviewStats(tournaments, users, type, period, new Date());
 
         // full user documents (with virtuals like avatarUrl) for the reviewers table
         const displayUsers = await User.find({ _id: { $in: stats.reviewers.map((r) => r.userId) } }).select(
@@ -651,13 +685,13 @@ class StatsService {
     public async getUserReviewStats(
         userId: string,
         type: TournamentType,
-        range: StatsRange,
+        period: StatsPeriod,
     ): Promise<IUserReviewStatsResponse | null> {
         const users = await this.loadUsers([userId]);
         const user = users.get(userId);
         if (!user) return null;
         const tournaments = (await this.loadTournaments(type)).filter((t) => !isImportedTournament(t));
-        const stats = computeUserReviewStats(tournaments, user, type, range, new Date());
+        const stats = computeUserReviewStats(tournaments, user, type, period, new Date());
 
         // full user document (with virtuals like avatarUrl) for the user card
         const profile = await User.findById(userId).select(DISPLAY_USER_FIELDS);

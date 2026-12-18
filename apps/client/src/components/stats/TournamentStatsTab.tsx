@@ -2,7 +2,7 @@ import { Anchor, Avatar, Group, SimpleGrid, Skeleton, Stack, Text, Title } from 
 import { BarChart } from "@mantine/charts";
 import utils from "@tc/utils/client";
 import { TournamentType } from "@tc/types/Tournament";
-import { StatsRange } from "@tc/types/Stats";
+import { IStatsPeriod } from "@tc/types/Stats";
 import { useTournamentStats } from "../../hooks/useStats";
 import CountryFlag from "../common/CountryFlag";
 import GameModeIcon from "../common/GameModeIcon";
@@ -16,7 +16,7 @@ import { formatMonth, formatPercent, MODE_NAMES } from "./statsFormat";
 
 interface IProps {
     type: TournamentType;
-    range: StatsRange;
+    period: IStatsPeriod;
 }
 
 export function StatsTabSkeleton() {
@@ -35,8 +35,8 @@ export function StatsTabSkeleton() {
     );
 }
 
-export default function TournamentStatsTab({ type, range }: IProps) {
-    const { data, isLoading } = useTournamentStats(type, range);
+export default function TournamentStatsTab({ type, period }: IProps) {
+    const { data, isLoading } = useTournamentStats(type, period);
     const noun = type === "tournament" ? "tournaments" : "contests";
 
     if (isLoading) return <StatsTabSkeleton />;
@@ -240,8 +240,24 @@ export default function TournamentStatsTab({ type, range }: IProps) {
                         }))}
                     />
                 </StatsCard>
-                <StatsCard title="Top tags">
-                    <RankList items={data.topTags.map((t) => ({ key: t.label, label: t.label, count: t.count }))} />
+                <StatsCard title="Top winners">
+                    <RankList
+                        items={data.topWinners.map((w) => ({
+                            key: w.userId,
+                            label: (
+                                <Group gap={6} wrap="nowrap" component="span">
+                                    <Avatar src={`https://a.ppy.sh/${w.osuId}`} size={20} radius="sm" />
+                                    <Anchor
+                                        href={`https://osu.ppy.sh/users/${w.osuId}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer">
+                                        {w.username}
+                                    </Anchor>
+                                </Group>
+                            ),
+                            count: w.count,
+                        }))}
+                    />
                 </StatsCard>
             </SimpleGrid>
         </Stack>

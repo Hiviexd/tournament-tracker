@@ -6,7 +6,7 @@ import Message from "../models/messageModel";
 import User from "../models/userModel";
 import { TournamentType } from "@tc/types/Tournament";
 import { TicketType } from "@tc/types/Ticket";
-import { ITicketStatsResponse, ITicketTimingSummary, StatsRange } from "@tc/types/Stats";
+import { ITicketStatsResponse, ITicketTimingSummary } from "@tc/types/Stats";
 import {
     countBy,
     daysBetween,
@@ -14,9 +14,11 @@ import {
     monthKey,
     monthKeys,
     objectIdTime,
-    rangeStart,
+    resolveWindow,
     ratio,
+    StatsPeriod,
     summarizeDurations,
+    windowFields,
 } from "./StatsService";
 
 /** Imported tickets were all inserted on this day (UTC), with `createdAt` set to their original date */
@@ -118,11 +120,11 @@ export type ComputedTicketStats = Omit<ITicketStatsResponse, "mostReportedUsers"
 export function computeTicketStats(
     tickets: StatTicket[],
     type: TournamentType,
-    range: StatsRange,
+    period: StatsPeriod,
     now: Date,
 ): ComputedTicketStats {
-    const since = rangeStart(range, now);
-    const opened = tickets.filter((t) => inRange(new Date(t.createdAt), since));
+    const window = resolveWindow(period, now);
+    const opened = tickets.filter((t) => inRange(new Date(t.createdAt), window));
     const open = tickets.filter((t) => t.isActive);
 
     const oldestOpen = open.reduce<StatTicket | null>(
@@ -142,7 +144,7 @@ export function computeTicketStats(
         return !min || d < min ? d : min;
     }, null);
     const openedPerMonth = earliestOpened
-        ? monthKeys(since ?? earliestOpened, now).map((month) => ({
+        ? monthKeys(window.since ?? earliestOpened, window.until).map((month) => ({
               month,
               ...(monthCounts.get(month) ?? { ticket: 0, report: 0 }),
           }))
@@ -150,9 +152,9 @@ export function computeTicketStats(
 
     // Timing: website-created only (imported ones have just their opening message)
     const timings = tickets.filter((t) => !isImportedTicket(t)).map(ticketTiming);
-    const openedTimings = timings.filter((t) => inRange(t.openedAt, since));
+    const openedTimings = timings.filter((t) => inRange(t.openedAt, window));
     const replied = openedTimings.filter((t) => t.firstReplyAt);
-    const closed = timings.filter((t) => t.closedAt && inRange(t.closedAt, since));
+    const closed = timings.filter((t) => t.closedAt && inRange(t.closedAt, window));
 
     const awaitingFirstReply = timings.filter((t) => t.ticket.isActive && !t.firstReplyAt);
     const firstResponseDays = (t: TicketTiming) => daysBetween(t.openedAt, t.firstReplyAt!);
@@ -177,8 +179,7 @@ export function computeTicketStats(
 
     return {
         type,
-        range,
-        since: since?.toISOString() ?? null,
+        ...windowFields(window),
         now: {
             openTickets: open.filter((t) => t.type === "ticket").length,
             openReports: open.filter((t) => t.type === "report").length,
@@ -223,13 +224,13 @@ export function computeTicketStats(
 }
 
 class TicketStatsService {
-    public async getTicketStats(type: TournamentType, range: StatsRange): Promise<ITicketStatsResponse> {
+    public async getTicketStats(type: TournamentType, period: StatsPeriod): Promise<ITicketStatsResponse> {
         // lean documents with the selected fields match StatTicket once messages are populated
         const tickets = await Ticket.find({ assignedGroup: GROUP_BY_TYPE[type] })
             .select(TICKET_FIELDS)
             .populate({ path: "messages", model: Message, select: "isCommittee isNote event createdAt" })
             .lean<StatTicket[]>();
-        const stats = computeTicketStats(tickets, type, range, new Date());
+        const stats = computeTicketStats(tickets, type, period, new Date());
 
         const users = await User.find({ _id: { $in: stats.mostReportedUsers.map((u) => u.userId) } })
             .select("username osuId")

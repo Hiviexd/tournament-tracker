@@ -8,6 +8,7 @@ import {
     parseStatusChanges,
     pipelineTiming,
     rangeStart,
+    resolveWindow,
     reviewCreatedAt,
     StatReview,
     StatTournament,
@@ -99,6 +100,15 @@ describe("StatsService", () => {
         });
     });
 
+    describe("resolveWindow", () => {
+        it("ends presets now and clamps a custom range's end to now", () => {
+            expect(resolveWindow({ range: "3m" }, NOW).until).toBe(NOW);
+            const from = new Date("2026-01-01T00:00:00Z");
+            const custom = resolveWindow({ range: "custom", from, to: new Date("2026-12-31T23:59:59.999Z") }, NOW);
+            expect(custom).toEqual({ range: "custom", since: from, until: NOW });
+        });
+    });
+
     describe("summarizeDurations", () => {
         it("computes median and average", () => {
             expect(summarizeDurations([1, 3, 10, 2])).toEqual({ count: 4, medianDays: 2.5, averageDays: 4 });
@@ -146,6 +156,27 @@ describe("StatsService", () => {
     });
 
     describe("computeTournamentStats", () => {
+        it("limits a custom range on both ends and fills its months", () => {
+            const before = makeTournament("2026-01-20");
+            const inside = makeTournament("2026-03-10");
+            const after = makeTournament("2026-04-05");
+            const period = {
+                range: "custom" as const,
+                from: new Date("2026-02-01T00:00:00Z"),
+                to: new Date("2026-03-31T23:59:59.999Z"),
+            };
+
+            const stats = computeTournamentStats([before, inside, after], userMap(), "tournament", period, NOW);
+
+            expect(stats.range).toBe("custom");
+            expect(stats.until).toBe("2026-03-31T23:59:59.999Z");
+            expect(stats.requested.total).toBe(1);
+            expect(stats.requestsPerMonth).toEqual([
+                { month: "2026-02", count: 0 },
+                { month: "2026-03", count: 1 },
+            ]);
+        });
+
         it("filters requests by range, counts imported ones and keeps the current snapshot range-free", () => {
             const host = makeUser("host", { country: { code: "TN", name: "Tunisia" } });
             const old = makeTournament("2025-01-10", {
@@ -165,7 +196,13 @@ describe("StatsService", () => {
                 logs: [statusLog("Review Ongoing", "2026-05-03"), statusLog("Badge Rejected", "2026-05-10")],
             });
 
-            const stats = computeTournamentStats([old, imported, recent], userMap(host), "tournament", "3m", NOW);
+            const stats = computeTournamentStats(
+                [old, imported, recent],
+                userMap(host),
+                "tournament",
+                { range: "3m" },
+                NOW,
+            );
 
             expect(stats.requested).toMatchObject({
                 total: 2,
@@ -191,6 +228,27 @@ describe("StatsService", () => {
             ]);
             expect(stats.requestsPerMonth[0].month).toBe("2026-03");
             expect(stats.requestsPerMonth.at(-1)!.month).toBe("2026-06");
+        });
+
+        it("ranks winners of tournaments that ended in the range, whenever they were requested", () => {
+            const alice = makeUser("alice");
+            const bob = makeUser("bob");
+            const tournaments = [
+                // requested long before the range but ended inside it
+                makeTournament("2025-01-10", { endDate: day("2026-04-01"), winners: [alice._id, alice._id] }),
+                makeTournament("2026-04-01", { endDate: day("2026-05-20"), winners: [alice._id, bob._id] }),
+                // ended before the range
+                makeTournament("2025-06-01", { endDate: day("2025-08-01"), winners: [bob._id] }),
+                // still running
+                makeTournament("2026-06-01", { endDate: day("2026-07-01"), winners: [bob._id] }),
+            ];
+
+            const stats = computeTournamentStats(tournaments, userMap(alice, bob), "tournament", { range: "3m" }, NOW);
+
+            expect(stats.topWinners).toEqual([
+                { userId: String(alice._id), username: "alice", osuId: alice.osuId, count: 2 },
+                { userId: String(bob._id), username: "bob", osuId: bob.osuId, count: 1 },
+            ]);
         });
     });
 
@@ -231,7 +289,7 @@ describe("StatsService", () => {
                 [reviewed, pending, outOfRange],
                 userMap(alice, bob),
                 "tournament",
-                "3m",
+                { range: "3m" },
                 NOW,
             );
 
@@ -275,7 +333,7 @@ describe("StatsService", () => {
                 [reviewed, pending, outOfRange],
                 userMap(alice, bob),
                 "tournament",
-                "all",
+                { range: "all" },
                 NOW,
             );
             expect(stats.totals.reviews).toBe(3);
@@ -286,11 +344,19 @@ describe("StatsService", () => {
             const orphaned = makeTournament("2026-05-01", {
                 reviews: [{ ...makeReview(alice, "2026-05-02"), author: null }, null],
             });
-            expect(computeReviewStats([orphaned], userMap(alice), "tournament", "3m", NOW).totals.reviews).toBe(0);
+            expect(
+                computeReviewStats([orphaned], userMap(alice), "tournament", { range: "3m" }, NOW).totals.reviews,
+            ).toBe(0);
         });
 
         it("computes per-user stats and the assignment table", () => {
-            const stats = computeUserReviewStats([reviewed, pending, outOfRange], alice, "tournament", "3m", NOW);
+            const stats = computeUserReviewStats(
+                [reviewed, pending, outOfRange],
+                alice,
+                "tournament",
+                { range: "3m" },
+                NOW,
+            );
             expect(stats.summary).toMatchObject({
                 reviews: 1,
                 assigned: 2,
@@ -303,7 +369,7 @@ describe("StatsService", () => {
                 ["Tournament 2026-04-01", "2 days"],
             ]);
 
-            const bobStats = computeUserReviewStats([reviewed, pending], bob, "tournament", "3m", NOW);
+            const bobStats = computeUserReviewStats([reviewed, pending], bob, "tournament", { range: "3m" }, NOW);
             expect(bobStats.assignments.filter((a) => a.actionIcon === "remove")).toHaveLength(1);
         });
     });

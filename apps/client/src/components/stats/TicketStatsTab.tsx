@@ -2,7 +2,7 @@ import { Anchor, Avatar, Group, SimpleGrid, Stack, Text, Title } from "@mantine/
 import { Link } from "react-router-dom";
 import { BarChart, DonutChart } from "@mantine/charts";
 import { TournamentType } from "@tc/types/Tournament";
-import { StatsRange } from "@tc/types/Stats";
+import { IStatsPeriod } from "@tc/types/Stats";
 import { useTicketStats } from "../../hooks/useStats";
 import AlertText from "../common/AlertText";
 import StatTile from "./StatTile";
@@ -14,14 +14,14 @@ import { formatDays, formatMonth, formatPercent } from "./statsFormat";
 
 interface IProps {
     type: TournamentType;
-    range: StatsRange;
+    period: IStatsPeriod;
 }
 
 const SERIES_COLORS = { ticket: "blue.6", report: "warning.6" } as const;
 const TARGET_COLORS = { user: "success", tournament: "orange" } as const;
 
-export default function TicketStatsTab({ type, range }: IProps) {
-    const { data, isLoading } = useTicketStats(type, range);
+export default function TicketStatsTab({ type, period }: IProps) {
+    const { data, isLoading } = useTicketStats(type, period);
 
     if (isLoading) return <StatsTabSkeleton />;
     if (!data?.opened) return <AlertText type="danger">Failed to load ticket stats!</AlertText>;

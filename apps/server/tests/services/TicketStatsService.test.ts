@@ -113,7 +113,7 @@ describe("computeTicketStats", () => {
     ];
 
     it("counts opened and open ones, timing only website-created", () => {
-        const stats = computeTicketStats(tickets, "tournament", "all", NOW);
+        const stats = computeTicketStats(tickets, "tournament", { range: "all" }, NOW);
 
         expect(stats.opened).toEqual({ tickets: 1, reports: 3, importedReports: 1 });
         expect(stats.now).toEqual({
@@ -141,7 +141,7 @@ describe("computeTicketStats", () => {
     });
 
     it("limits opened counts to the range and fills every month", () => {
-        const stats = computeTicketStats(tickets, "tournament", "3m", NOW);
+        const stats = computeTicketStats(tickets, "tournament", { range: "3m" }, NOW);
 
         expect(stats.opened).toEqual({ tickets: 1, reports: 2, importedReports: 0 });
         expect(stats.openedPerMonth.map((m) => m.month)).toEqual(["2026-03", "2026-04", "2026-05", "2026-06"]);

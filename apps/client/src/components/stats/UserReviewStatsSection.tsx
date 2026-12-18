@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Anchor, Badge, Button, Group, Select, SimpleGrid, Skeleton, Stack, Text } from "@mantine/core";
 import { TournamentType } from "@tc/types/Tournament";
-import { IReviewStatsResponse, StatsRange } from "@tc/types/Stats";
+import { IReviewStatsResponse, IStatsPeriod } from "@tc/types/Stats";
 import { useUserReviewStats } from "../../hooks/useStats";
 import AlertText from "../common/AlertText";
 import UserCard from "../common/UserCard";
@@ -13,14 +13,14 @@ import { formatDays, formatPercent } from "./statsFormat";
 
 interface IProps {
     type: TournamentType;
-    range: StatsRange;
+    period: IStatsPeriod;
     options: IReviewStatsResponse["reviewerOptions"];
 }
 
-export default function UserReviewStatsSection({ type, range, options }: IProps) {
+export default function UserReviewStatsSection({ type, period, options }: IProps) {
     const [selected, setSelected] = useState<string | null>(null);
     const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
-    const { data, isFetching, isError } = useUserReviewStats(loadedUserId, type, range);
+    const { data, isFetching, isError } = useUserReviewStats(loadedUserId, type, period);
 
     // the picker lists people for one type; drop a loaded user who isn't in the new type's list
     const loadedInOptions = !loadedUserId || options.some((o) => o.userId === loadedUserId);

@@ -3,7 +3,7 @@ import { IUser } from "./User";
 import { ReviewVoteType } from "./Review";
 import { TicketType } from "./Ticket";
 
-export const STATS_RANGES = ["3m", "6m", "1y", "all"] as const;
+export const STATS_RANGES = ["3m", "6m", "1y", "all", "custom"] as const;
 export type StatsRange = (typeof STATS_RANGES)[number];
 
 export const STATS_RANGE_LABELS = {
@@ -11,11 +11,14 @@ export const STATS_RANGE_LABELS = {
     "6m": "6 months",
     "1y": "1 year",
     all: "All time",
+    custom: "Custom",
 } as const satisfies Record<StatsRange, string>;
 
-export interface IStatsQuery {
-    type: TournamentType;
+/** The range picked on the stats page; `from` and `to` (YYYY-MM-DD, UTC, inclusive) are only used by "custom" */
+export interface IStatsPeriod {
     range: StatsRange;
+    from?: string;
+    to?: string;
 }
 
 /** A median and mean over a set of durations, in days. `count` is how many durations went into it. */
@@ -25,16 +28,13 @@ export interface IDurationSummary {
     averageDays: number | null;
 }
 
-export interface ILabeledCount {
-    label: string;
-    count: number;
-}
-
 export interface ITournamentStatsResponse {
     type: TournamentType;
     range: StatsRange;
     /** Start of the range (ISO), or null for all time */
     since: string | null;
+    /** End of the range (ISO): now, or the end of a custom range's last day */
+    until: string;
     /** Snapshot of the current state; ignores the range */
     now: {
         inReview: number;
@@ -68,7 +68,8 @@ export interface ITournamentStatsResponse {
     modes: { mode: GameMode; count: number }[];
     topHosts: { userId: string; username: string; osuId: number; count: number }[];
     hostCountries: { code: string; name: string; count: number }[];
-    topTags: ILabeledCount[];
+    /** Winners of tournaments whose end date falls within the range */
+    topWinners: { userId: string; username: string; osuId: number; count: number }[];
 }
 
 export interface IReviewerSummary {
@@ -94,6 +95,8 @@ export interface IReviewStatsResponse {
     type: TournamentType;
     range: StatsRange;
     since: string | null;
+    /** End of the range (ISO): now, or the end of a custom range's last day */
+    until: string;
     totals: {
         reviews: number;
         reviewers: number;
@@ -124,6 +127,8 @@ export interface IUserReviewStatsResponse {
     type: TournamentType;
     range: StatsRange;
     since: string | null;
+    /** End of the range (ISO): now, or the end of a custom range's last day */
+    until: string;
     user: { userId: string; username: string; osuId: number; isActiveReviewer: boolean };
     /** Full user for display (cover, avatar, groups, country); null until attached or if it can't be loaded */
     profile: IUser | null;
@@ -150,6 +155,8 @@ export interface ITicketStatsResponse {
     type: TournamentType;
     range: StatsRange;
     since: string | null;
+    /** End of the range (ISO): now, or the end of a custom range's last day */
+    until: string;
     /** Snapshot of the current state; ignores the range */
     now: {
         openTickets: number;
