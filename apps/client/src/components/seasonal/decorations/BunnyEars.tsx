@@ -1,6 +1,6 @@
 import { useRef, useState, type AnimationEvent } from "react";
 
-const EAR_TWITCH_COOLDOWN_MS = 1000;
+const EAR_TWITCH_COOLDOWN_MS = 500;
 
 export default function BunnyEars() {
     const [twitching, setTwitching] = useState(false);

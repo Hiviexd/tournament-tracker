@@ -14,6 +14,19 @@
     }
 }
 
+// The corner ignores the pointer; interactive decorations opt back in
+.page-header .seasonal-corner {
+    .decoration-clickable {
+        pointer-events: visiblePainted;
+        cursor: pointer;
+    }
+
+    .decoration-grabbable {
+        pointer-events: auto;
+        cursor: grab;
+    }
+}
+
 // Mobile offsets are smaller: the page has less side padding there.
 @mixin corner($width, $top, $left-mobile, $left-desktop, $rotate: 0deg) {
     width: $width;
@@ -117,6 +130,32 @@
     }
 }
 
+.cupcake__flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transition:
+        transform 0.35s ease-out,
+        opacity 0.35s ease-out;
+
+    .is-unlit & {
+        transform: scale(0);
+        opacity: 0;
+        transition-duration: 0.12s;
+    }
+}
+
+.cupcake__ember {
+    opacity: 0;
+
+    .is-unlit & {
+        animation: cupcake-ember 1.8s ease-out;
+    }
+}
+
+.is-spinning {
+    animation: shamrock-spin 1.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
 .seasonal-corner__flame {
     transform-box: fill-box;
     transform-origin: 50% 100%;
@@ -146,21 +185,37 @@
     }
 }
 
-// A fixed, clipped layer: nothing inside it can grow the page's scroll area
-.lantern-layer {
+// Fixed and clipped: nothing that leaves its corner can grow the page's scroll area
+.decoration-layer {
     position: fixed;
     inset: 0;
     z-index: 1000;
     overflow: hidden;
     pointer-events: none;
 
-    > svg {
+    > svg,
+    > img {
         position: absolute;
         display: block;
         height: auto;
         overflow: visible;
-        transform-origin: 50% 0;
         filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+    }
+
+    > svg {
+        transform-origin: 50% 0;
+    }
+}
+
+.decoration-particle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    line-height: 0;
+
+    > svg {
+        width: 100%;
+        height: 100%;
     }
 }
 
@@ -174,6 +229,21 @@
     }
     65% {
         transform: rotate(calc(var(--twitch-angle) * -0.3));
+    }
+}
+
+@keyframes cupcake-ember {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes shamrock-spin {
+    to {
+        transform: rotateY(1080deg);
     }
 }
 
@@ -258,14 +328,14 @@
     }
 }
 
-// Set on <html> while held: a dragged decoration can trail the pointer off its hit area, flickering the cursor
-html.is-holding-spider,
-html.is-holding-spider * {
-    cursor: grab !important;
+// Set by setPageCursor() in decorations/motion.tsx while a decoration is held
+html[data-decoration-cursor] * {
+    user-select: none !important;
 }
 
-html.is-holding-lantern,
-html.is-holding-lantern * {
-    cursor: grabbing !important;
-    user-select: none !important;
+@each $cursor in grab, grabbing, none {
+    html[data-decoration-cursor="#{$cursor}"],
+    html[data-decoration-cursor="#{$cursor}"] * {
+        cursor: $cursor !important;
+    }
 }

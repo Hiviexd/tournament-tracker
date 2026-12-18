@@ -1,5 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { createPortal } from "react-dom";
+import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import DecorationLayer from "./DecorationLayer";
+import {
+    clamp,
+    prefersReducedMotion,
+    setPageCursor,
+    useAnimationFrame,
+    useReleasePageCursor,
+    useWindowPointer,
+} from "./motion";
 
 // Distances are CSS px from the hook (the top centre of the lantern's box); speeds are per 60fps frame.
 
@@ -10,7 +18,11 @@ const ANGLE_DAMPING = 0.97;
 const DROP_SPRING = 0.08;
 const DROP_DAMPING = 0.8;
 
-const RIP_DISTANCE = 28; // measured past the distance it was grabbed at
+const RIP_DISTANCE = 40; // measured past the distance it was grabbed at
+const STRETCH = 0.4; // px the string gives per px of pull, up to the rip
+const STRETCH_FOLLOW = 0.5;
+const STRING_WIDTH = 1.5;
+const MIN_STRING_WIDTH = 0.8; // just before it snaps
 const CARRY_FOLLOW = 0.35;
 const CARRY_TILT = 3; // degrees per px/frame of sideways movement
 const MAX_CARRY_TILT = 45;
@@ -29,8 +41,9 @@ const RESPAWN_DROP = 50;
 const VIEWBOX_WIDTH = 50;
 const VIEWBOX_HEIGHT = 92;
 const BODY_CENTER_Y = 42;
+const STRING_X = VIEWBOX_WIDTH / 2;
+const STRING_BOTTOM = 15; // where the string meets the cap, in view box units
 
-const HOLDING_CLASS = "is-holding-lantern";
 const ACTIVE_CLASS = "is-active";
 
 type Phase = "hanging" | "held" | "carried" | "flying";
@@ -61,6 +74,7 @@ const wrapDegrees = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360)
 
 export default function Lantern() {
     const svgRef = useRef<SVGSVGElement>(null);
+    const stringRef = useRef<SVGLineElement>(null);
     const cornerRef = useRef<HTMLElement | null>(null);
     const motion = useRef<Motion>({
         phase: "hanging",
@@ -81,12 +95,13 @@ export default function Lantern() {
         offscreenSince: null,
     });
     const [generation, setGeneration] = useState(0);
-    // Once ripped off it moves to a fixed, clipped layer, so flying offscreen can't grow the page's scroll area
+    const reducedMotion = useRef(prefersReducedMotion());
+    // Once ripped off it moves to the decoration layer, so flying offscreen can't grow the page's scroll area
     const [detached, setDetached] = useState(false);
 
     const setPhase = (next: Phase) => {
         motion.current.phase = next;
-        document.documentElement.classList.toggle(HOLDING_CLASS, next === "held" || next === "carried");
+        setPageCursor(next === "held" || next === "carried" ? "grabbing" : null);
         cornerRef.current?.classList.toggle(ACTIVE_CLASS, next !== "hanging");
     };
 
@@ -108,12 +123,45 @@ export default function Lantern() {
 
         const m = motion.current;
         svg.style.transform = `translate(${m.x}px, ${m.y}px) rotate(${m.angle}deg)`;
+        paintString();
         if (svg.parentElement !== cornerRef.current) {
             const hook = getHook();
             svg.style.left = `${hook.x - hook.width / 2}px`;
             svg.style.top = `${hook.y}px`;
             svg.style.width = `${hook.width}px`;
         }
+    };
+
+    // Until ripped off, the string's top stays on the hook, like the spider's thread, so pulling on the
+    // lantern or dropping it back in stretches the string instead of carrying it along
+    const paintString = () => {
+        const line = stringRef.current;
+        if (!line) return;
+
+        const m = motion.current;
+        let topX = STRING_X;
+        let topY = 0;
+        const { width } = getHook();
+        let stretch = 0;
+        if ((m.phase === "hanging" || m.phase === "held") && width > 0) {
+            // The hook in the lantern's own coordinates: undo its translate, then its rotation
+            const scale = VIEWBOX_WIDTH / width;
+            const radians = (m.angle * Math.PI) / 180;
+            const cos = Math.cos(radians);
+            const sin = Math.sin(radians);
+            topX = STRING_X + (-m.x * cos - m.y * sin) * scale;
+            topY = (m.x * sin - m.y * cos) * scale;
+            stretch = Math.hypot(topX - STRING_X, topY) / scale; // px past its resting length
+            // Hook below the cap: the lantern is still falling past it, so there's no string to show yet
+            if (topY > STRING_BOTTOM) {
+                topX = STRING_X;
+                topY = STRING_BOTTOM;
+            }
+        }
+        line.setAttribute("x1", String(topX));
+        line.setAttribute("y1", String(topY));
+        const thinning = clamp(stretch / (RIP_DISTANCE * STRETCH), 0, 1);
+        line.setAttribute("stroke-width", String(STRING_WIDTH - (STRING_WIDTH - MIN_STRING_WIDTH) * thinning));
     };
 
     useLayoutEffect(() => {
@@ -123,141 +171,132 @@ export default function Lantern() {
     // The SVG remounts when it moves layers; place it before the browser paints it
     useLayoutEffect(paint, [detached]);
 
-    useEffect(() => {
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let frame = 0;
-        let last = performance.now();
+    useReleasePageCursor();
 
-        const respawn = () => {
-            const m = motion.current;
-            m.angle = 0;
-            m.angVel = 0;
-            m.x = 0;
-            m.y = -RESPAWN_DROP;
-            m.vx = 0;
-            m.vy = 0;
-            m.offscreenSince = null;
-            setGeneration((g) => g + 1);
-            setDetached(false);
-            setPhase("hanging");
-        };
+    const respawn = () => {
+        const m = motion.current;
+        m.angle = 0;
+        m.angVel = 0;
+        m.x = 0;
+        m.y = -RESPAWN_DROP;
+        m.vx = 0;
+        m.vy = 0;
+        m.offscreenSince = null;
+        setGeneration((g) => g + 1);
+        setDetached(false);
+        setPhase("hanging");
+    };
 
-        const tick = (now: number) => {
-            const m = motion.current;
-            const dt = Math.min((now - last) / (1000 / 60), 3);
-            last = now;
+    useAnimationFrame((dt, now) => {
+        const m = motion.current;
 
-            if (m.phase === "hanging") {
-                const target = reducedMotion ? 0 : Math.sin((now / SWAY_PERIOD_MS) * Math.PI * 2) * SWAY_DEGREES;
-                m.angVel = (m.angVel + (target - m.angle) * ANGLE_SPRING * dt) * ANGLE_DAMPING ** dt;
-                m.angle += m.angVel * dt;
+        if (m.phase === "hanging") {
+            const target = reducedMotion.current ? 0 : Math.sin((now / SWAY_PERIOD_MS) * Math.PI * 2) * SWAY_DEGREES;
+            m.angVel = (m.angVel + (target - m.angle) * ANGLE_SPRING * dt) * ANGLE_DAMPING ** dt;
+            m.angle += m.angVel * dt;
 
-                const dropDamping = DROP_DAMPING ** dt;
-                m.vx = (m.vx - m.x * DROP_SPRING * dt) * dropDamping;
-                m.vy = (m.vy - m.y * DROP_SPRING * dt) * dropDamping;
-                m.x += m.vx * dt;
-                m.y += m.vy * dt;
-            } else if (m.phase === "carried") {
-                const stale = now - m.lastMoveAt > STALE_POINTER_MS;
-                const tilt = stale ? 0 : -m.pointerVx * CARRY_TILT;
-                const target = Math.max(-MAX_CARRY_TILT, Math.min(MAX_CARRY_TILT, tilt));
-                m.angVel = (m.angVel + (target - m.angle) * ANGLE_SPRING * 4 * dt) * ANGLE_DAMPING ** dt;
-                m.angle += m.angVel * dt;
+            const dropDamping = DROP_DAMPING ** dt;
+            m.vx = (m.vx - m.x * DROP_SPRING * dt) * dropDamping;
+            m.vy = (m.vy - m.y * DROP_SPRING * dt) * dropDamping;
+            m.x += m.vx * dt;
+            m.y += m.vy * dt;
+        } else if (m.phase === "held") {
+            // The string gives a little under the pull, along the direction the lantern hangs
+            const pull = Math.max(0, Math.hypot(m.pointerX, m.pointerY) - m.grabDistance);
+            const stretch = pull * STRETCH;
+            const radians = (m.angle * Math.PI) / 180;
+            const follow = 1 - (1 - STRETCH_FOLLOW) ** dt;
+            m.x += (-Math.sin(radians) * stretch - m.x) * follow;
+            m.y += (Math.cos(radians) * stretch - m.y) * follow;
+        } else if (m.phase === "carried") {
+            const stale = now - m.lastMoveAt > STALE_POINTER_MS;
+            const tilt = stale ? 0 : -m.pointerVx * CARRY_TILT;
+            const target = clamp(tilt, -MAX_CARRY_TILT, MAX_CARRY_TILT);
+            m.angVel = (m.angVel + (target - m.angle) * ANGLE_SPRING * 4 * dt) * ANGLE_DAMPING ** dt;
+            m.angle += m.angVel * dt;
 
-                // Place the hook so the rotated body centre sits under the pointer
-                const { bodyCenter } = getHook();
-                const radians = (m.angle * Math.PI) / 180;
-                const targetX = m.pointerX + bodyCenter * Math.sin(radians);
-                const targetY = m.pointerY - bodyCenter * Math.cos(radians);
-                const follow = 1 - (1 - CARRY_FOLLOW) ** dt;
-                m.x += (targetX - m.x) * follow;
-                m.y += (targetY - m.y) * follow;
-            } else if (m.phase === "flying") {
-                m.vy += GRAVITY * dt;
-                m.x += m.vx * dt;
-                m.y += m.vy * dt;
-                m.angVel *= AIR_SPIN_DAMPING ** dt;
-                m.angle += m.angVel * dt;
-
-                const hook = getHook();
-                const centerX = hook.x + m.x;
-                const centerY = hook.y + m.y + hook.bodyCenter;
-                const offscreen =
-                    centerX < -OFFSCREEN_MARGIN ||
-                    centerX > window.innerWidth + OFFSCREEN_MARGIN ||
-                    centerY < -OFFSCREEN_MARGIN ||
-                    centerY > window.innerHeight + OFFSCREEN_MARGIN;
-                m.offscreenSince = offscreen ? (m.offscreenSince ?? now) : null;
-
-                const goneLongEnough = m.offscreenSince !== null && now - m.offscreenSince > OFFSCREEN_RESPAWN_MS;
-                if (goneLongEnough || now - m.flightStart > MAX_FLIGHT_MS) respawn();
-            }
-
-            paint();
-            frame = requestAnimationFrame(tick);
-        };
-
-        const handlePointerMove = (event: PointerEvent) => {
-            const m = motion.current;
-            if (m.phase !== "held" && m.phase !== "carried") return;
+            // Place the hook so the rotated body centre sits under the pointer
+            const { bodyCenter } = getHook();
+            const radians = (m.angle * Math.PI) / 180;
+            const targetX = m.pointerX + bodyCenter * Math.sin(radians);
+            const targetY = m.pointerY - bodyCenter * Math.cos(radians);
+            const follow = 1 - (1 - CARRY_FOLLOW) ** dt;
+            m.x += (targetX - m.x) * follow;
+            m.y += (targetY - m.y) * follow;
+        } else if (m.phase === "flying") {
+            m.vy += GRAVITY * dt;
+            m.x += m.vx * dt;
+            m.y += m.vy * dt;
+            m.angVel *= AIR_SPIN_DAMPING ** dt;
+            m.angle += m.angVel * dt;
 
             const hook = getHook();
-            const x = event.clientX - hook.x;
-            const y = event.clientY - hook.y;
-            const now = performance.now();
-            const frames = Math.max((now - m.lastMoveAt) / (1000 / 60), 0.5);
-            m.pointerVx = m.pointerVx * 0.5 + ((x - m.pointerX) / frames) * 0.5;
-            m.pointerVy = m.pointerVy * 0.5 + ((y - m.pointerY) / frames) * 0.5;
-            m.pointerX = x;
-            m.pointerY = y;
-            m.lastMoveAt = now;
+            const centerX = hook.x + m.x;
+            const centerY = hook.y + m.y + hook.bodyCenter;
+            const offscreen =
+                centerX < -OFFSCREEN_MARGIN ||
+                centerX > window.innerWidth + OFFSCREEN_MARGIN ||
+                centerY < -OFFSCREEN_MARGIN ||
+                centerY > window.innerHeight + OFFSCREEN_MARGIN;
+            m.offscreenSince = offscreen ? (m.offscreenSince ?? now) : null;
 
-            if (m.phase === "held") {
-                // Accumulate wrapped deltas so it can be swung all the way round
-                const pointerAngle = angleTowards(x, y);
-                const previous = m.angle;
-                m.angle += wrapDegrees(pointerAngle - m.pointerAngle);
-                m.angVel = (m.angle - previous) / frames;
-                m.pointerAngle = pointerAngle;
+            const goneLongEnough = m.offscreenSince !== null && now - m.offscreenSince > OFFSCREEN_RESPAWN_MS;
+            if (goneLongEnough || now - m.flightStart > MAX_FLIGHT_MS) respawn();
+        }
 
-                if (Math.hypot(x, y) - m.grabDistance > RIP_DISTANCE) {
-                    m.angle = wrapDegrees(m.angle);
-                    setDetached(true);
-                    setPhase("carried");
-                }
+        paint();
+    });
+
+    const handlePointerMove = (event: PointerEvent) => {
+        const m = motion.current;
+        if (m.phase !== "held" && m.phase !== "carried") return;
+
+        const hook = getHook();
+        const x = event.clientX - hook.x;
+        const y = event.clientY - hook.y;
+        const now = performance.now();
+        const frames = Math.max((now - m.lastMoveAt) / (1000 / 60), 0.5);
+        m.pointerVx = m.pointerVx * 0.5 + ((x - m.pointerX) / frames) * 0.5;
+        m.pointerVy = m.pointerVy * 0.5 + ((y - m.pointerY) / frames) * 0.5;
+        m.pointerX = x;
+        m.pointerY = y;
+        m.lastMoveAt = now;
+
+        if (m.phase === "held") {
+            // Accumulate wrapped deltas so it can be swung all the way round
+            const pointerAngle = angleTowards(x, y);
+            const previous = m.angle;
+            m.angle += wrapDegrees(pointerAngle - m.pointerAngle);
+            m.angVel = (m.angle - previous) / frames;
+            m.pointerAngle = pointerAngle;
+
+            if (Math.hypot(x, y) - m.grabDistance > RIP_DISTANCE) {
+                m.angle = wrapDegrees(m.angle);
+                setDetached(true);
+                setPhase("carried");
             }
-        };
+        }
+    };
 
-        const handlePointerUp = () => {
-            const m = motion.current;
-            if (m.phase === "held") {
-                m.angle = wrapDegrees(m.angle); // swing back the short way instead of unwinding every turn
-                setPhase("hanging");
-            } else if (m.phase === "carried") {
-                const stale = performance.now() - m.lastMoveAt > STALE_POINTER_MS;
-                const speed = Math.hypot(m.pointerVx, m.pointerVy);
-                const scale = stale ? 0 : Math.min(1, MAX_THROW_SPEED / (speed || 1));
-                m.vx = m.pointerVx * scale;
-                m.vy = m.pointerVy * scale;
-                m.angVel = Math.max(-MAX_THROW_SPIN, Math.min(MAX_THROW_SPIN, m.angVel + m.vx * THROW_SPIN));
-                m.flightStart = performance.now();
-                m.offscreenSince = null;
-                setPhase("flying");
-            }
-        };
+    const handlePointerUp = () => {
+        const m = motion.current;
+        if (m.phase === "held") {
+            m.angle = wrapDegrees(m.angle); // swing back the short way instead of unwinding every turn
+            setPhase("hanging");
+        } else if (m.phase === "carried") {
+            const stale = performance.now() - m.lastMoveAt > STALE_POINTER_MS;
+            const speed = Math.hypot(m.pointerVx, m.pointerVy);
+            const scale = stale ? 0 : Math.min(1, MAX_THROW_SPEED / (speed || 1));
+            m.vx = m.pointerVx * scale;
+            m.vy = m.pointerVy * scale;
+            m.angVel = clamp(m.angVel + m.vx * THROW_SPIN, -MAX_THROW_SPIN, MAX_THROW_SPIN);
+            m.flightStart = performance.now();
+            m.offscreenSince = null;
+            setPhase("flying");
+        }
+    };
 
-        frame = requestAnimationFrame(tick);
-        window.addEventListener("pointermove", handlePointerMove);
-        window.addEventListener("pointerup", handlePointerUp);
-        window.addEventListener("pointercancel", handlePointerUp);
-        return () => {
-            cancelAnimationFrame(frame);
-            window.removeEventListener("pointermove", handlePointerMove);
-            window.removeEventListener("pointerup", handlePointerUp);
-            window.removeEventListener("pointercancel", handlePointerUp);
-            document.documentElement.classList.remove(HOLDING_CLASS);
-        };
-    }, []);
+    useWindowPointer({ onMove: handlePointerMove, onUp: handlePointerUp });
 
     const handlePointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
         const m = motion.current;
@@ -280,8 +319,17 @@ export default function Lantern() {
 
     const lantern = (
         <svg ref={svgRef} viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`} onPointerDown={handlePointerDown}>
+            <line
+                ref={stringRef}
+                x1={STRING_X}
+                y1="0"
+                x2={STRING_X}
+                y2={STRING_BOTTOM}
+                stroke="#b45309"
+                strokeWidth={STRING_WIDTH}
+                strokeLinecap="round"
+            />
             <g key={generation} className="lantern__body">
-                <line x1="25" y1="0" x2="25" y2="15" stroke="#b45309" strokeWidth="1.5" />
                 <rect x="15" y="14" width="20" height="6" rx="2" fill="#f59e0b" />
                 <ellipse cx="25" cy={BODY_CENTER_Y} rx="21" ry="23" fill="#dc2626" />
                 <ellipse cx="25" cy={BODY_CENTER_Y} rx="12" ry="23" fill="none" stroke="#991b1b" strokeWidth="1.4" />
@@ -293,5 +341,5 @@ export default function Lantern() {
         </svg>
     );
 
-    return detached ? createPortal(<div className="lantern-layer">{lantern}</div>, document.body) : lantern;
+    return detached ? <DecorationLayer>{lantern}</DecorationLayer> : lantern;
 }

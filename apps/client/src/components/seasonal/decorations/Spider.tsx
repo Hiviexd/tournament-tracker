@@ -1,4 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+    prefersReducedMotion,
+    setPageCursor,
+    useAnimationFrame,
+    useReleasePageCursor,
+    useWindowPointer,
+} from "./motion";
 
 // The view box is 1 unit = 1px, with the thread anchored at (ANCHOR_X, 0).
 
@@ -17,8 +24,6 @@ const LET_GO_DISTANCE = 26; // from the resting spot
 const REGRAB_COOLDOWN_MS = 300; // so it doesn't re-grab while swinging back under the cursor
 const RESPAWN_DELAY_MS = 3500;
 const THREAD_RETRACT_SPEED = 0.08;
-
-const HOLDING_CLASS = "is-holding-spider";
 
 type Phase = "idle" | "stuck" | "squished";
 
@@ -56,11 +61,12 @@ export default function Spider() {
     const [phase, setPhaseState] = useState<Phase>("idle");
     const [generation, setGeneration] = useState(0);
     const respawnTimeout = useRef<number | undefined>(undefined);
+    const reducedMotion = useRef(prefersReducedMotion());
 
     const setPhase = (next: Phase) => {
         motion.current.phase = next;
         setPhaseState(next);
-        document.documentElement.classList.toggle(HOLDING_CLASS, next === "stuck");
+        setPageCursor(next === "stuck" ? "grab" : null);
     };
 
     const toLocal = (event: { clientX: number; clientY: number }) => {
@@ -69,53 +75,48 @@ export default function Spider() {
         return { x: event.clientX - rect.left - ANCHOR_X, y: event.clientY - rect.top - REST_Y };
     };
 
-    useEffect(() => {
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let frame = 0;
-        let last = performance.now();
+    useReleasePageCursor();
+    useEffect(() => () => window.clearTimeout(respawnTimeout.current), []);
 
-        const tick = (now: number) => {
-            const m = motion.current;
-            const dt = Math.min((now - last) / (1000 / 60), 3);
-            last = now;
+    useAnimationFrame((dt, now) => {
+        const m = motion.current;
 
-            if (m.phase === "stuck") {
-                const x = m.pointerX + m.grabX;
-                const y = m.pointerY + m.grabY;
-                // Kept so letting go carries the momentum into a swing
-                m.vx = (x - m.x) / dt;
-                m.vy = (y - m.y) / dt;
-                m.x = x;
-                m.y = y;
-            } else if (m.phase === "idle") {
-                const targetY = reducedMotion ? 0 : Math.sin((now / BOB_PERIOD_MS) * Math.PI * 2) * BOB_AMPLITUDE;
-                const damping = DAMPING ** dt;
-                m.vx = (m.vx + -m.x * SPRING * dt) * damping;
-                m.vy = (m.vy + (targetY - m.y) * SPRING * dt) * damping;
-                m.x += m.vx * dt;
-                m.y += m.vy * dt;
-            } else {
-                m.thread = Math.max(0, m.thread - THREAD_RETRACT_SPEED * dt);
-            }
+        if (m.phase === "stuck") {
+            const x = m.pointerX + m.grabX;
+            const y = m.pointerY + m.grabY;
+            // Kept so letting go carries the momentum into a swing
+            m.vx = (x - m.x) / dt;
+            m.vy = (y - m.y) / dt;
+            m.x = x;
+            m.y = y;
+        } else if (m.phase === "idle") {
+            const targetY = reducedMotion.current ? 0 : Math.sin((now / BOB_PERIOD_MS) * Math.PI * 2) * BOB_AMPLITUDE;
+            const damping = DAMPING ** dt;
+            m.vx = (m.vx + -m.x * SPRING * dt) * damping;
+            m.vy = (m.vy + (targetY - m.y) * SPRING * dt) * damping;
+            m.x += m.vx * dt;
+            m.y += m.vy * dt;
+        } else {
+            m.thread = Math.max(0, m.thread - THREAD_RETRACT_SPEED * dt);
+        }
 
-            const spiderX = ANCHOR_X + m.x;
-            const spiderY = REST_Y + m.y;
-            // Point the head back along the thread
-            const dx = spiderX - ANCHOR_X;
-            const dy = spiderY;
-            const length = Math.hypot(dx, dy) || 1;
-            const angle = (-Math.atan2(dx, dy) * 180) / Math.PI;
-            const headX = spiderX - (dx / length) * HEAD_OFFSET;
-            const headY = spiderY - (dy / length) * HEAD_OFFSET;
+        const spiderX = ANCHOR_X + m.x;
+        const spiderY = REST_Y + m.y;
+        // Point the head back along the thread
+        const dx = spiderX - ANCHOR_X;
+        const dy = spiderY;
+        const length = Math.hypot(dx, dy) || 1;
+        const angle = (-Math.atan2(dx, dy) * 180) / Math.PI;
+        const headX = spiderX - (dx / length) * HEAD_OFFSET;
+        const headY = spiderY - (dy / length) * HEAD_OFFSET;
 
-            spiderRef.current?.setAttribute("transform", `translate(${spiderX} ${spiderY}) rotate(${angle})`);
-            threadRef.current?.setAttribute("x2", String(ANCHOR_X + (headX - ANCHOR_X) * m.thread));
-            threadRef.current?.setAttribute("y2", String(Math.max(0, headY) * m.thread));
+        spiderRef.current?.setAttribute("transform", `translate(${spiderX} ${spiderY}) rotate(${angle})`);
+        threadRef.current?.setAttribute("x2", String(ANCHOR_X + (headX - ANCHOR_X) * m.thread));
+        threadRef.current?.setAttribute("y2", String(Math.max(0, headY) * m.thread));
+    });
 
-            frame = requestAnimationFrame(tick);
-        };
-
-        const handlePointerMove = (event: PointerEvent) => {
+    useWindowPointer({
+        onMove: (event) => {
             const m = motion.current;
             if (m.phase !== "stuck") return;
 
@@ -127,17 +128,8 @@ export default function Spider() {
                 m.releasedAt = performance.now();
                 setPhase("idle");
             }
-        };
-
-        frame = requestAnimationFrame(tick);
-        window.addEventListener("pointermove", handlePointerMove);
-        return () => {
-            cancelAnimationFrame(frame);
-            window.removeEventListener("pointermove", handlePointerMove);
-            window.clearTimeout(respawnTimeout.current);
-            document.documentElement.classList.remove(HOLDING_CLASS);
-        };
-    }, []);
+        },
+    });
 
     const handlePointerEnter = (event: ReactPointerEvent) => {
         const m = motion.current;

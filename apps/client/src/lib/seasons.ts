@@ -59,6 +59,13 @@ function daysFrom(date: Date, month: number, day: number) {
     return Math.round((today - anchor) / DAY_MS);
 }
 
+/** Checks if a date is within a certain number of days before and after an anchor date. 
+ * @param date - The date to check
+ * @param anchor - The anchor date `[month, day]`
+ * @param before - The number of days before the anchor date
+ * @param after - The number of days after the anchor date
+ * @returns True if the date is within the range, false otherwise
+*/
 function within(date: Date, anchor: [number, number] | undefined, before: number, after: number) {
     if (!anchor) return false;
     const offset = daysFrom(date, anchor[0], anchor[1]);
@@ -71,7 +78,7 @@ export function getActiveSeason(date: Date = new Date()): Season | null {
     const month = date.getMonth() + 1;
 
     if (within(date, [2, 25], 0, 0)) return "birthday"; // first internal release
-    if (within(date, [2, 14], 4, 0)) return "valentines";
+    if (within(date, [2, 14], 1, 0)) return "valentines";
     if (within(date, LUNAR_NEW_YEAR.get(year), 2, 7)) return "lunarNewYear";
     if (within(date, [1, 1], 0, 6)) return "newYear";
     if (within(date, [3, 17], 2, 0)) return "stPatricks";
