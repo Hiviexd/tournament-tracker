@@ -214,6 +214,24 @@ export function useUndoSanction(votingId: string) {
     });
 }
 
+export function useConvertToNormalVote(votingId: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async () => {
+            const response = await utils.apiCall<{ message: string; voting: IVoting }>({
+                method: "post",
+                url: `/api/votes/${votingId}/convert-to-normal`,
+            });
+            return utils.handleMutationResponse(response);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["voting", votingId] });
+            queryClient.invalidateQueries({ queryKey: ["votings"] });
+        },
+    });
+}
+
 export function useApplySanction(votingId: string) {
     const queryClient = useQueryClient();
 

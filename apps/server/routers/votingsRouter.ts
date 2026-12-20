@@ -30,5 +30,11 @@ votingsRouter.patch(
 );
 votingsRouter.post("/:votingId/apply-sanction", auth.isLoggedIn, auth.isCommittee, VotingsController.applySanction);
 votingsRouter.post("/:votingId/undo-sanction", auth.isLoggedIn, auth.isAdmin, VotingsController.undoSanction);
+votingsRouter.post(
+    "/:votingId/convert-to-normal",
+    auth.isLoggedIn,
+    auth.isAdmin,
+    VotingsController.convertToNormalVote,
+);
 
 export default votingsRouter;

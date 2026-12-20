@@ -636,6 +636,44 @@ class VotingService {
 
         return { voting };
     }
+
+    public async convertToNormalVote(voting: Document & IVoting) {
+        if (!voting.isSanctionVote) {
+            throw { status: 400, error: "This vote is not a sanction vote" };
+        }
+        if (voting.isActive) {
+            throw { status: 400, error: "Cannot convert a sanction vote while it is still active" };
+        }
+        if (voting.sanctionAppliedAt || voting.sanctionInfringementIds?.length) {
+            throw {
+                status: 400,
+                error: "Cannot convert a sanction vote after a watchlist entry has been created",
+            };
+        }
+
+        voting.isSanctionVote = false;
+        voting.sanctionType = undefined;
+        voting.sanctionPost = undefined;
+        voting.sanctionInfringementIds = undefined;
+        voting.sanctionAppliedAt = undefined;
+        voting.sanctionAnnouncementChannelId = undefined;
+        voting.sanctionAnnouncementSentCount = undefined;
+        voting.sanctionFollowUpSentAt = undefined;
+        await voting.updateOne({
+            $set: { isSanctionVote: false },
+            $unset: {
+                sanctionType: 1,
+                sanctionPost: 1,
+                sanctionInfringementIds: 1,
+                sanctionAppliedAt: 1,
+                sanctionAnnouncementChannelId: 1,
+                sanctionAnnouncementSentCount: 1,
+                sanctionFollowUpSentAt: 1,
+            },
+        });
+
+        return { voting };
+    }
 }
 
 export default new VotingService();

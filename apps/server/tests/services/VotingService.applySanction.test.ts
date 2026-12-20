@@ -338,3 +338,59 @@ describe("VotingService.undoSanction", () => {
         expect(voting.updateOne).toHaveBeenCalled();
     });
 });
+
+describe("VotingService.convertToNormalVote", () => {
+    it("rejects votes that are not sanction votes", async () => {
+        await expect(VotingService.convertToNormalVote(makeVoting({ isSanctionVote: false }))).rejects.toMatchObject({
+            status: 400,
+            error: expect.stringContaining("not a sanction vote"),
+        });
+    });
+
+    it("rejects active votes", async () => {
+        await expect(VotingService.convertToNormalVote(makeVoting({ isActive: true }))).rejects.toMatchObject({
+            status: 400,
+            error: expect.stringContaining("still active"),
+        });
+    });
+
+    it("rejects votes after a watchlist entry has been created", async () => {
+        await expect(
+            VotingService.convertToNormalVote(makeVoting({ sanctionAppliedAt: new Date() })),
+        ).rejects.toMatchObject({
+            status: 400,
+            error: expect.stringContaining("watchlist entry"),
+        });
+        await expect(
+            VotingService.convertToNormalVote(makeVoting({ sanctionInfringementIds: [new Types.ObjectId()] })),
+        ).rejects.toMatchObject({
+            status: 400,
+            error: expect.stringContaining("watchlist entry"),
+        });
+    });
+
+    it("clears sanction fields and marks the vote as a regular user vote", async () => {
+        const voting = makeVoting({
+            sanctionType: InfringementType.HOSTING_BAN,
+            sanctionPost: "Official reason",
+        });
+
+        await VotingService.convertToNormalVote(voting);
+
+        expect(voting.isSanctionVote).toBe(false);
+        expect(voting.sanctionType).toBeUndefined();
+        expect(voting.sanctionPost).toBeUndefined();
+        expect(voting.updateOne).toHaveBeenCalledWith({
+            $set: { isSanctionVote: false },
+            $unset: {
+                sanctionType: 1,
+                sanctionPost: 1,
+                sanctionInfringementIds: 1,
+                sanctionAppliedAt: 1,
+                sanctionAnnouncementChannelId: 1,
+                sanctionAnnouncementSentCount: 1,
+                sanctionFollowUpSentAt: 1,
+            },
+        });
+    });
+});

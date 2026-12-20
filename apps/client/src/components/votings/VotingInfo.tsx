@@ -10,6 +10,7 @@ import {
     useClearVotes,
     useApplySanction,
     useUndoSanction,
+    useConvertToNormalVote,
 } from "../../hooks/useVotings";
 import { useConfirmModal } from "../../hooks/useModals";
 import {
@@ -73,6 +74,7 @@ export default function VotingInfo({ voting, user, onNavigateBack }: IProps) {
     const clearVotesMutation = useClearVotes(voting.id);
     const applySanctionMutation = useApplySanction(voting.id);
     const undoSanctionMutation = useUndoSanction(voting.id);
+    const convertToNormalVoteMutation = useConvertToNormalVote(voting.id);
     const sortedGroups = voting.assignedGroups.toSorted((a, b) => b.localeCompare(a));
     const confirmModal = useConfirmModal();
     const sanctionState = getSanctionApplyState(voting);
@@ -262,6 +264,31 @@ export default function VotingInfo({ voting, user, onNavigateBack }: IProps) {
             return;
 
         await undoSanctionMutation.mutateAsync();
+    };
+
+    const handleConvertToNormalVote = async () => {
+        if (
+            !(await confirmModal({
+                title: "Convert to Normal Vote?",
+                children: (
+                    <Stack gap="sm">
+                        <Text size="sm">
+                            This will turn this sanction vote into a regular user vote. Apply Sanction and other
+                            sanction actions will no longer be available.
+                        </Text>
+                        <AlertText type="warning">This cannot be undone.</AlertText>
+                    </Stack>
+                ),
+                confirmText: "Convert to Normal Vote",
+                confirmProps: {
+                    leftSection: <FontAwesomeIcon icon="user" />,
+                    color: "warning",
+                },
+            }))
+        )
+            return;
+
+        await convertToNormalVoteMutation.mutateAsync();
     };
 
     const handleUserCardClick = (targetUser: IUser) => {
@@ -486,6 +513,20 @@ export default function VotingInfo({ voting, user, onNavigateBack }: IProps) {
                                     Undo Sanction
                                 </Button>
                             )}
+                            {user?.isAdmin &&
+                                voting.isSanctionVote &&
+                                !voting.isActive &&
+                                !voting.sanctionAppliedAt &&
+                                !voting.sanctionInfringementIds?.length && (
+                                    <Button
+                                        variant="light"
+                                        color="warning"
+                                        onClick={handleConvertToNormalVote}
+                                        loading={convertToNormalVoteMutation.isPending}
+                                        leftSection={<FontAwesomeIcon icon="user" />}>
+                                        Convert to normal vote
+                                    </Button>
+                                )}
                             <Button
                                 variant={voting.isActive ? "filled" : "outline"}
                                 color="warning"

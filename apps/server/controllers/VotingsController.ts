@@ -1047,6 +1047,44 @@ class VotingsController {
             throw error;
         }
     }
+
+    /** POST convert a concluded sanction vote into a regular user vote */
+    public async convertToNormalVote(req: Request, res: Response) {
+        const votingId = req.params.votingId;
+        const voting = await Voting.findById(votingId).populate(DEFAULT_POPULATE).orFail();
+
+        try {
+            await VotingService.convertToNormalVote(voting);
+            const populated = await Voting.findById(voting.id).populate(DEFAULT_POPULATE).orFail();
+
+            res.json({
+                message: "Vote converted to a regular user vote!",
+                voting: populated,
+            });
+
+            await LogService.generate(
+                req.session.mongoId!,
+                `Converted sanction vote [**${voting.title}**](${config.baseUrl}/votes/${voting._id}) to a regular user vote`,
+                "voting",
+            );
+
+            await new WebhookBuilder()
+                .addEmbed(
+                    new EmbedBuilder()
+                        .setAuthor(DiscordUtils.defaultWebhookAuthor(req.session))
+                        .setColor(DiscordUtils.webhookColors.orange)
+                        .setDescription(
+                            `Converted sanction vote [**${voting.title}**](${config.baseUrl}/votes/${voting._id}) to a regular user vote`,
+                        ),
+                )
+                .send();
+        } catch (error: any) {
+            if (error?.status && error?.error) {
+                return res.status(error.status).json({ error: error.error });
+            }
+            throw error;
+        }
+    }
 }
 
 async function loadUsersByIds(ids: string[]) {
