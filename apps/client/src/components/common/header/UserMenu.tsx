@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Menu, Avatar } from "@mantine/core";
+import { Menu, Avatar, ActionIcon, Group } from "@mantine/core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useHover, useDisclosure } from "@mantine/hooks";
 import { IUser } from "@tc/types/User";
@@ -12,16 +12,34 @@ import utils from "@tc/utils/client";
 
 interface IProps {
     user: IUser | null;
+    loginSize?: "xs" | "sm";
+    style?: React.CSSProperties;
 }
 
-export default function UserMenu({ user }: IProps) {
+export default function UserMenu({ user, loginSize = "sm", style }: IProps) {
     const [menuOpened, setMenuOpened] = useState(false);
     const { hovered, ref } = useHover();
     const [customizeOpened, { open: openCustomize, close: closeCustomize }] = useDisclosure(false);
     const [settingsOpened, { open: openSettings, close: closeSettings }] = useDisclosure(false);
     const [debugOpened, { open: openDebug, close: closeDebug }] = useDisclosure(false);
 
-    if (!user) return <LoginButton size="sm" />;
+    if (!user)
+        return (
+            <>
+                <ThemeCustomizeModal opened={customizeOpened} onClose={closeCustomize} />
+                <Group gap="xs" wrap="nowrap" style={style}>
+                    <ActionIcon
+                        variant="subtle"
+                        size={loginSize === "xs" ? "md" : "lg"}
+                        title="Customize Theme"
+                        aria-label="Customize Theme"
+                        onClick={openCustomize}>
+                        <FontAwesomeIcon icon="palette" />
+                    </ActionIcon>
+                    <LoginButton size={loginSize} />
+                </Group>
+            </>
+        );
 
     return (
         <>

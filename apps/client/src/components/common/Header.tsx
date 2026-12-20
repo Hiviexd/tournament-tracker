@@ -12,7 +12,6 @@ import { useWindowScroll } from "@mantine/hooks";
 // components
 import MainNavigation from "./header/MainNavigation";
 import UserMenu from "./header/UserMenu";
-import LoginButton from "./buttons/LoginButton";
 import SearchButton from "./header/SearchButton";
 
 // hooks
@@ -50,8 +49,8 @@ export default function Header({ mobileHeaderOpened, mobileHeaderToggle }: IProp
                     </Group>
                     {/* Mobile */}
                     <Group hiddenFrom="md">
-                        <Transition mounted={!mobileHeaderOpened} transition="slide-left" duration={200}>
-                            {(styles) => <LoginButton size="xs" style={styles} />}
+                        <Transition mounted={!mobileHeaderOpened && !user} transition="slide-left" duration={200}>
+                            {(styles) => <UserMenu user={null} loginSize="xs" style={styles} />}
                         </Transition>
                         <Burger opened={mobileHeaderOpened} onClick={mobileHeaderToggle} size="sm" />
                     </Group>

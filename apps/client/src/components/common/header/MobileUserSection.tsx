@@ -1,4 +1,4 @@
-import { UnstyledButton, Stack, Text, Collapse, Group } from "@mantine/core";
+import { UnstyledButton, Stack, Text, Collapse, Group, ActionIcon } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useAtom } from "jotai";
 import { loggedInUserAtom } from "../../../store/atoms";
@@ -46,7 +46,20 @@ export default function MobileUserSection({ onClose, onOpenCustomize, onOpenSett
         onOpenDebug();
     };
 
-    if (!user) return <LoginButton />;
+    if (!user)
+        return (
+            <Group gap="xs" wrap="nowrap">
+                <ActionIcon
+                    variant="subtle"
+                    size="lg"
+                    title="Customize Theme"
+                    aria-label="Customize Theme"
+                    onClick={handleCustomize}>
+                    <FontAwesomeIcon icon="palette" />
+                </ActionIcon>
+                <LoginButton />
+            </Group>
+        );
 
     return (
         <Stack>
