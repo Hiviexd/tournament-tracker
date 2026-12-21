@@ -137,9 +137,8 @@ export default function ReportForm() {
     return (
         <Stack gap="md">
             <Alert color="info" title="Info" icon={<FontAwesomeIcon icon="info-circle" />}>
-                <MarkdownText
-                    size="sm"
-                    content={`Reports are used to notify committee members about concerning behavior from tournament participants or issues with tournament organization.
+                <MarkdownText size="sm">
+                    {`Reports are used to notify committee members about concerning behavior from tournament participants or issues with tournament organization.
 
 Reports are **private** and only visible to you and committee members.
 
@@ -148,13 +147,12 @@ You can report either:
 - A **tournament** for organization/management issues
 
 **Please provide as much detail as possible** (including screenshots, logs, etc.) to help the committee investigate the issue.`}
-                />
+                </MarkdownText>
             </Alert>
             <Alert color="warning" title="Warning" icon={<FontAwesomeIcon icon="triangle-exclamation" />}>
-                <MarkdownText
-                    size="sm"
-                    content={`**Please remember that the Tournament Committee cannot handle cheating, multi-accounting or other false play reports. Those should be made using the report button on the user's profile.**`}
-                />
+                <MarkdownText size="sm">
+                    {`**Please remember that the Tournament Committee cannot handle cheating, multi-accounting or other false play reports. Those should be made using the report button on the user's profile.**`}
+                </MarkdownText>
             </Alert>
 
             {!user && <SignInBanner text="You need to sign in with your osu! account to submit reports." />}

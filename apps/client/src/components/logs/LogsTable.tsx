@@ -47,7 +47,7 @@ export default function LogsTable({ logs }: IProps) {
                                     </Text>
                                 </Table.Td>
                                 <Table.Td>
-                                    <MarkdownText content={log.action} size="sm" />
+                                    <MarkdownText size="sm">{log.action}</MarkdownText>
                                 </Table.Td>
                             </Table.Tr>
                         ))}

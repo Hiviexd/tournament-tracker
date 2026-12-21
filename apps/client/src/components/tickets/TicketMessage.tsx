@@ -104,7 +104,7 @@ function TicketMessageBody({
                 <DateBadge date={message.createdAt} staticColor />
             </Box>
             <Box style={{ overflowWrap: "anywhere" }}>
-                <MarkdownText content={message.content} />
+                <MarkdownText>{message.content}</MarkdownText>
             </Box>
             {committeeIdentityDisplay === "always" && message.isCommittee && showTrueAuthor && (
                 <Text size="xs" c="dimmed">

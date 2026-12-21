@@ -96,7 +96,7 @@ export default function TournamentLogs({ tournament }: IProps) {
                                                     title={
                                                         <Group gap="5">
                                                             <Text size="sm" lineClamp={2}>
-                                                                <MarkdownText content={log.action} />
+                                                                <MarkdownText>{log.action}</MarkdownText>
                                                             </Text>
                                                             <Text size="xs" c="dimmed">
                                                                 by <UserLink user={log.user} />

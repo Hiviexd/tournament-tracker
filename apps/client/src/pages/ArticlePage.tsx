@@ -312,10 +312,9 @@ export default function ArticlePage() {
                 <Grid.Col span={{ base: 12, md: showToc ? 9 : 12 }}>
                     <Card shadow="sm" p="lg">
                         <div id="article-content">
-                            <MarkdownText
-                                content={article.content}
-                                allowHtml={article.type === "documentation" && !article.isPublic}
-                            />
+                            <MarkdownText allowHtml={article.type === "documentation" && !article.isPublic}>
+                                {article.content}
+                            </MarkdownText>
                         </div>
                     </Card>
                 </Grid.Col>

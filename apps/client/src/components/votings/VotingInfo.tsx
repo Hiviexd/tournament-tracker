@@ -216,7 +216,7 @@ export default function VotingInfo({ voting, user, onNavigateBack }: IProps) {
                             border: "1px solid var(--mantine-color-default-border)",
                             borderRadius: "var(--mantine-radius-sm)",
                         }}>
-                        <MarkdownText content={message} />
+                        <MarkdownText>{message}</MarkdownText>
                     </Box>
                 ))}
             </Stack>
@@ -317,9 +317,9 @@ export default function VotingInfo({ voting, user, onNavigateBack }: IProps) {
                     </Group>
                     <Box mt="xs">
                         {descriptionType === "private" ? (
-                            <MarkdownText content={voting.description} />
+                            <MarkdownText>{voting.description}</MarkdownText>
                         ) : voting.publicDescription && voting.publicDescription.trim().length > 0 ? (
-                            <MarkdownText content={voting.publicDescription} />
+                            <MarkdownText>{voting.publicDescription}</MarkdownText>
                         ) : (
                             <Text size="sm" c="dimmed" fs="italic">
                                 No public description available.
@@ -332,7 +332,7 @@ export default function VotingInfo({ voting, user, onNavigateBack }: IProps) {
 
         // For non-committee members, only show public description if it exists and is not empty
         return voting.publicDescription && voting.publicDescription.trim().length > 0 ? (
-            <MarkdownText content={voting.publicDescription} />
+            <MarkdownText>{voting.publicDescription}</MarkdownText>
         ) : null;
     };
 

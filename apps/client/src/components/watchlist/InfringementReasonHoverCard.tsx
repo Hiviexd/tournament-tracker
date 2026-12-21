@@ -47,7 +47,7 @@ export default function InfringementReasonHoverCard({ infringement, children }: 
             </HoverCard.Target>
             <HoverCard.Dropdown bg="primary.10">
                 <ScrollArea.Autosize maw={300} mah={200} scrollbarSize={8}>
-                    <MarkdownText content={reasonContent} size="sm" />
+                    <MarkdownText size="sm">{reasonContent}</MarkdownText>
                     {infringement.createdAt ? (
                         <Text size="xs" c="dimmed" mt="xs">
                             {dayjs(infringement.createdAt).fromNow()}

@@ -44,7 +44,7 @@ export default function InfringementCard({ infringement, userToNavigateTo, onEdi
                             </Badge>
                         )}
                     </Group>
-                    {infringement.reason && <MarkdownText content={infringement.reason} size="sm" />}
+                    {infringement.reason && <MarkdownText size="sm">{infringement.reason}</MarkdownText>}
                 </Stack>
                 <Stack gap="xs" align={mobileAlign} style={{ flexShrink: 0 }}>
                     {infringement.startDate && (

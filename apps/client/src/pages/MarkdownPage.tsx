@@ -72,7 +72,9 @@ const user: User = {
         <Stack gap="lg">
             <Card shadow="sm" p="lg">
                 <Stack gap="md">
-                    <MarkdownText content="This website supports [Markdown](https://www.markdownguide.org/basic-syntax/) formatting. Here's a playground to test out all available features:" />
+                    <MarkdownText>
+                        {"This website supports [Markdown](https://www.markdownguide.org/basic-syntax/) formatting. Here's a playground to test out all available features:"}
+                    </MarkdownText>
                     <TextEditor
                         value={text}
                         onChange={(value) => setText(value)}
@@ -82,7 +84,7 @@ const user: User = {
             </Card>
 
             <Card shadow="sm" p="lg">
-                <MarkdownText content={debouncedText} />
+                <MarkdownText>{debouncedText}</MarkdownText>
             </Card>
         </Stack>
     );

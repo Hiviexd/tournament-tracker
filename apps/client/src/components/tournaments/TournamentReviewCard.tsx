@@ -105,7 +105,7 @@ export default function TournamentReviewCard({ tournament, review }: IProps) {
                         </Stack>
                         {review.comment && (
                             <Box>
-                                <MarkdownText content={review.comment} />
+                                <MarkdownText>{review.comment}</MarkdownText>
                             </Box>
                         )}
                     </Stack>
@@ -150,7 +150,7 @@ export default function TournamentReviewCard({ tournament, review }: IProps) {
                                     <Text fw={500} size="sm" c="dimmed">
                                         Review Comment
                                     </Text>
-                                    <MarkdownText content={review.comment} />
+                                    <MarkdownText>{review.comment}</MarkdownText>
                                 </Box>
                             )}
                         </Stack>

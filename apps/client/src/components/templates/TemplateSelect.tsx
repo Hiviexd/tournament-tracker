@@ -79,7 +79,7 @@ export function TemplateSelect({ onTemplateSelect, buttonProps, placeholder = "T
                             p={0}
                             style={{ backgroundColor: "var(--mantine-color-primary-10)" }}>
                             <Text size="sm" p="sm">
-                                <MarkdownText content={template.content} />
+                                <MarkdownText>{template.content}</MarkdownText>
                             </Text>
                         </HoverCard.Dropdown>
                     </HoverCard>

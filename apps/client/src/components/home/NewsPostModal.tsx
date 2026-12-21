@@ -93,7 +93,7 @@ export default function NewsPostModal({ slug, onClose }: IProps) {
                         )}
                     </Group>
                     <Divider />
-                    <MarkdownText content={displayedArticle.content} allowHtml={false} />
+                    <MarkdownText allowHtml={false}>{displayedArticle.content}</MarkdownText>
                 </Stack>
             )}
         </Modal>

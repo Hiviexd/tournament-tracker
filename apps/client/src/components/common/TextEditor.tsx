@@ -95,7 +95,7 @@ function EditorSurface({
                         p="md"
                         bg="primary.11"
                         style={{ overflow: "auto", boxSizing: "border-box" }}>
-                        <MarkdownText content={value} allowHtml={allowHtml} />
+                        <MarkdownText allowHtml={allowHtml}>{value}</MarkdownText>
                     </Box>
                 )}
             </SimpleGrid>

@@ -70,7 +70,7 @@ export default function VoteCard({ vote, options, allowNeutralVotes }: IProps) {
                     <VoteData vote={vote} options={options} allowNeutralVotes={allowNeutralVotes} />
                     {vote.comment && (
                         <Box>
-                            <MarkdownText content={vote.comment} />
+                            <MarkdownText>{vote.comment}</MarkdownText>
                         </Box>
                     )}
                     <DateBadge date={vote.createdAt} size="xs" staticColor />
@@ -84,7 +84,7 @@ export default function VoteCard({ vote, options, allowNeutralVotes }: IProps) {
                 <UserDisplay user={vote.author} />
                 {vote.comment && (
                     <Box mt="xs">
-                        <MarkdownText content={vote.comment} />
+                        <MarkdownText>{vote.comment}</MarkdownText>
                     </Box>
                 )}
                 <Box mt="sm" style={{ clear: "both" }}>

@@ -117,7 +117,7 @@ export default function CreateArticlePage() {
                     <Stack gap="md">
                         <Title order={3}>Preview</Title>
                         <Divider />
-                        <MarkdownText content={content} allowHtml={type === "documentation" && !isPublic} />
+                        <MarkdownText allowHtml={type === "documentation" && !isPublic}>{content}</MarkdownText>
                     </Stack>
                 </Card>
             )}

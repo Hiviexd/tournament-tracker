@@ -161,10 +161,9 @@ export default function ResourcesPage() {
                 <Stack gap="md">
                     {type === "community" && (
                         <Alert color="info" icon={<FontAwesomeIcon icon="circle-info" />} title="Info">
-                            <MarkdownText
-                                size="sm"
-                                content={`If you want a resource to be added here, please contact a member of the Tournament Committee, or open [**a ticket**](/tickets/create).`}
-                            />
+                            <MarkdownText size="sm">
+                                {`If you want a resource to be added here, please contact a member of the Tournament Committee, or open [**a ticket**](/tickets/create).`}
+                            </MarkdownText>
                         </Alert>
                     )}
                     <ResourcesFilters values={filters} onChange={handleFilterChange} onCreateClick={openCreate} />

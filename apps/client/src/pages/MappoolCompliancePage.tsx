@@ -121,7 +121,7 @@ Check out the Discord bot version of this tool here: [**OMCC**](https://github.c
             <Card shadow="sm" p="lg" radius={radius}>
                 <Stack gap="md">
                     {header && <Title order={3}>{header}</Title>}
-                    <MarkdownText content={infoText} />
+                    <MarkdownText>{infoText}</MarkdownText>
                     <Text>
                         To use this tool, enter a list of{" "}
                         <Popover middlewares={{ flip: true, shift: true, inline: true }} position="top" opened={opened}>

@@ -75,7 +75,7 @@ export default function BeatmapCard({ beatmap }: BeatmapCardProps) {
 
                 {beatmap.notes && (
                     <AlertText type="warning" size="sm">
-                        <MarkdownText content={beatmap.notes} size="sm" />
+                        <MarkdownText size="sm">{beatmap.notes}</MarkdownText>
                     </AlertText>
                 )}
 
