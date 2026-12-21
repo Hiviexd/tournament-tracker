@@ -150,6 +150,12 @@ You can report either:
 **Please provide as much detail as possible** (including screenshots, logs, etc.) to help the committee investigate the issue.`}
                 />
             </Alert>
+            <Alert color="warning" title="Warning" icon={<FontAwesomeIcon icon="triangle-exclamation" />}>
+                <MarkdownText
+                    size="sm"
+                    content={`**Please remember that the Tournament Committee cannot handle cheating, multi-accounting or other false play reports. Those should be made using the report button on the user's profile.**`}
+                />
+            </Alert>
 
             {!user && <SignInBanner text="You need to sign in with your osu! account to submit reports." />}
 
@@ -244,12 +250,7 @@ You can report either:
                             )}
                         </Box>
 
-                        <FileUploadInput
-                            value={files}
-                            onChange={handleFileChange}
-                            disabled={!user}
-                            error={fileError}
-                        />
+                        <FileUploadInput value={files} onChange={handleFileChange} disabled={!user} error={fileError} />
 
                         <Group justify="flex-end" mt="md">
                             <Button
