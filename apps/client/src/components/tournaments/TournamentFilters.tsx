@@ -156,7 +156,6 @@ export default function TournamentFilters({ values, onChange }: IProps) {
                                 label="Filter to assigned reviews"
                                 checked={values.showAllAssignedReviews}
                                 onChange={(e) => handleChange("showAllAssignedReviews", e.currentTarget.checked)}
-                                disabled={viewMode === "review"}
                             />
                         )}
                     </Box>
