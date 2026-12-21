@@ -89,8 +89,8 @@ export default function TicketMessageForm({ ticket }: IProps) {
 
             // force a re-render of the TextEditor component to visually clear the content
             setSubmissionCount((count) => count + 1);
-        } catch {
-            setError("Failed to send message. Please try again.");
+        } catch (error) {
+            setError(error instanceof Error ? error.message : "Failed to send message. Please try again.");
         }
     };
 

@@ -196,6 +196,8 @@ export function isDiscordLink(link: string): boolean {
     );
 }
 
+export const PAYLOAD_TOO_LARGE_ERROR = "Upload too large. Attachments are limited to 5MB per file.";
+
 export const EXTRA_LINK_DEFAULTS = {
     sheet: "Main Sheet",
     discord: "Discord",

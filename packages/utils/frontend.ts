@@ -6,6 +6,7 @@ import { ITournament, TournamentStatus } from "@tc/types/Tournament";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { notifications } from "@mantine/notifications";
 import axios from "axios";
+import { isPlainObject, isString, PAYLOAD_TOO_LARGE_ERROR } from "./common";
 export interface ApiResponse<T = any> {
     data?: T;
     message?: string;
@@ -291,10 +292,16 @@ export function easingOutCubic(t: number): number {
  * @returns The error object
  */
 export const handleApiError = (error: any) => {
+    const status = error.response?.status || 500;
+    const data = error.response?.data;
+    const body = isPlainObject(data) ? data : undefined;
+    const bodyError = body && "error" in body && isString(body.error) ? body.error : undefined;
+    const bodyMessage = body && "message" in body && isString(body.message) ? body.message : undefined;
+
     return {
-        error: error.response?.data?.error || error.response?.data?.message || error.message || "Unknown error",
-        status: error.response?.status || 500,
-        message: error.response?.data?.message,
+        error: bodyError || bodyMessage || (status === 413 ? PAYLOAD_TOO_LARGE_ERROR : error.message) || "Unknown error",
+        status,
+        message: bodyMessage,
     };
 };
 

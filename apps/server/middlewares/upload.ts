@@ -1,5 +1,6 @@
 import multer from "multer";
 import { Request, Response, NextFunction } from "express";
+import { PAYLOAD_TOO_LARGE_ERROR } from "@tc/utils/common";
 
 interface UploadOptions {
     maxFiles?: number;
@@ -44,6 +45,10 @@ export const createUploadMiddleware = (options: UploadOptions = {}) => {
         // SAFETY: multer's handler requires Response.locals; this app's Response.locals is optional.
         middleware(req, res as never, (err) => {
             if (err instanceof multer.MulterError) {
+                if (err.code === "LIMIT_FILE_SIZE") {
+                    res.status(413).json({ error: PAYLOAD_TOO_LARGE_ERROR });
+                    return;
+                }
                 res.status(400).json({ error: `Upload error: ${err.message}` });
                 return;
             } else if (err) {

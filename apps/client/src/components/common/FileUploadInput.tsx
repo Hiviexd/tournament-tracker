@@ -7,6 +7,10 @@ import type { UseFileUploadOptions } from "../../hooks/useFileUpload";
 import AttachmentDisplay from "./AttachmentDisplay";
 import type { AttachmentPreview } from "./AttachmentItem";
 
+function fileKey(file: File) {
+    return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
 interface IProps {
     value: File[];
     onChange: (files: File[]) => void;
@@ -42,7 +46,16 @@ export default function FileUploadInput({
                 return;
             }
 
-            onChange([...value, ...acceptedFiles]);
+            const seen = new Set(value.map(fileKey));
+            const added = acceptedFiles.filter((file) => {
+                const key = fileKey(file);
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+            if (!added.length) return;
+
+            onChange([...value, ...added]);
         },
         [onChange, options?.maxFiles, value],
     );
@@ -70,6 +83,7 @@ export default function FileUploadInput({
             if (!files.length) return;
 
             event.preventDefault();
+            event.stopPropagation();
             onDrop(files);
         };
 

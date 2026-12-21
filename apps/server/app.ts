@@ -62,7 +62,7 @@ app.use(cookieParser());
 // Handle payload too large error
 const payloadErrorHandler: ErrorRequestHandler = (err, req, res, next) => {
     if (err?.type === "entity.too.large") {
-        return res.status(413).json({ error: "Request entity too large" });
+        return res.status(413).json({ error: utils.PAYLOAD_TOO_LARGE_ERROR });
     }
     next(err);
 };
