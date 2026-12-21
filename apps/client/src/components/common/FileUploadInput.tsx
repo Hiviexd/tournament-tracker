@@ -97,6 +97,7 @@ export default function FileUploadInput({
                 id: `${file.name}-${file.size}-${file.lastModified}-${index}`,
                 originalName: file.name,
                 url: URL.createObjectURL(file),
+                size: file.size,
                 type: file.type,
             })),
         [value],

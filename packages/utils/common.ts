@@ -436,6 +436,20 @@ function pluralize(word: string): string {
 }
 
 /**
+ * Formats a file size
+ * @param bytes Size in bytes
+ * @example formatFileSize(2516582) // "2.4 MB"
+ */
+export function formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+
+    const kilobytes = Math.round(bytes / 1024);
+    if (kilobytes < 1024) return `${kilobytes} KB`;
+
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/**
  * Formats a game mode string
  * @param mode Game mode to format
  * @returns Formatted game mode
