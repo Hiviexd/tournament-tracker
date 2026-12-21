@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { IUser } from "./User";
 import { IAttachment } from "./Attachment";
+import { ISoftDeletable } from "./SoftDelete";
 
 export interface IMessageFormData extends FormData {
     content: string;
@@ -9,7 +10,7 @@ export interface IMessageFormData extends FormData {
     attachments?: File[];
 }
 
-export interface IMessage {
+export interface IMessage extends ISoftDeletable {
     _id: Types.ObjectId;
     id: string;
     author: IUser;

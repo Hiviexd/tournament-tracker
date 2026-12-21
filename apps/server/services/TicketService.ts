@@ -2,14 +2,20 @@ import { ITicket } from "@tc/types/Ticket";
 import { IUser } from "@tc/types/User";
 import utils from "@tc/utils/server";
 import Message from "../models/messageModel";
+import { canViewDeleted } from "../plugins/softDeletePlugin";
 
 class TicketService {
     /**
      * * Sanitizes ticket data based on user permissions
+     * * Hides deleted messages from non-admins
      * * Removes notes from non-committee users
      * * Depopulates committee message authors for privacy
      */
     public sanitizeTicket<T extends ITicket>(ticket: T, user: IUser | undefined): T {
+        if (!canViewDeleted(user)) {
+            ticket.messages = ticket.messages.filter((message) => !message.deletedAt);
+        }
+
         if (!user || !user.isCommitteeOrAdmin) {
             // Filter out notes
             ticket.messages = ticket.messages.filter((message) => !message.isNote);

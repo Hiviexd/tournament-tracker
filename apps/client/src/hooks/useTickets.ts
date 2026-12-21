@@ -143,3 +143,39 @@ export function useEditTicket(ticketId: string) {
         },
     });
 }
+
+export function useDeleteTicketMessage(ticketId: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (messageId: string) => {
+            const response = await utils.apiCall({
+                method: "delete",
+                url: `/api/tickets/${ticketId}/messages/${messageId}/delete`,
+            });
+            return utils.handleMutationResponse(response);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+            queryClient.invalidateQueries({ queryKey: ["tickets"] });
+        },
+    });
+}
+
+export function useRestoreTicketMessage(ticketId: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (messageId: string) => {
+            const response = await utils.apiCall({
+                method: "post",
+                url: `/api/tickets/${ticketId}/messages/${messageId}/restore`,
+            });
+            return utils.handleMutationResponse(response);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+            queryClient.invalidateQueries({ queryKey: ["tickets"] });
+        },
+    });
+}

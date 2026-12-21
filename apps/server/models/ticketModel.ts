@@ -33,7 +33,9 @@ TicketSchema.virtual("lastResponseAt").get(function (this: ITicket) {
     if (!this.messages?.length) return this.createdAt;
 
     // Filter out notes and undefined messages
-    const validMessages = this.messages.filter((message) => message && !message.isNote && message.createdAt);
+    const validMessages = this.messages.filter(
+        (message) => message && !message.isNote && !message.deletedAt && message.createdAt,
+    );
 
     if (!validMessages.length) return this.createdAt;
 

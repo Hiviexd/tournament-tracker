@@ -16,11 +16,13 @@ import TicketService from "../services/TicketService";
 import capitalize from "lodash/capitalize.js";
 import UploadService from "../services/UploadService";
 import OsuBotService from "../services/OsuBotService";
+import { WITH_DELETED, restoreDeleted, softDelete } from "../plugins/softDeletePlugin";
 
 const DEFAULT_POPULATE = [
     { path: "author", select: "username osuId groups coverUrl country" },
     {
         path: "messages",
+        options: WITH_DELETED,
         populate: [
             {
                 path: "author",
@@ -36,6 +38,10 @@ const DEFAULT_LIMIT = PAGE_SIZES.tickets;
 const FILE_UPLOAD_CATEGORY = "tickets";
 
 const PIF_REPORT_COUNT_OFFSET = 17; // DO NOT CHANGE THIS
+
+function ticketHasMessage(ticket: { messages: { _id?: { toString(): string } }[] }, messageId: string) {
+    return ticket.messages.some((message) => String(message._id ?? message) === messageId);
+}
 
 class TicketsController {
     /** GET ticket listing */
@@ -689,6 +695,62 @@ class TicketsController {
         }
 
         res.json({ message: "Report updated successfully!" });
+    }
+
+    /** DELETE soft-delete a message */
+    public async deleteMessage(req: Request, res: Response) {
+        const user = res.locals!.user!;
+        const { ticketId, messageId } = req.params;
+
+        const ticket = await Ticket.findById(ticketId).orFail();
+
+        if (!ticketHasMessage(ticket, messageId)) {
+            return res.status(404).json({ error: "Message not found in this ticket" });
+        }
+
+        const message = await Message.findById(messageId).orFail();
+
+        if (message.event) {
+            return res.status(400).json({ error: "Event messages cannot be deleted" });
+        }
+
+        await softDelete(message, user._id);
+
+        res.json({ message: "Message deleted successfully!" });
+
+        await LogService.generate(
+            user.id,
+            `Deleted a message in ${ticket.type}: [**${ticket.title}**](${config.baseUrl}/${ticket.type}s/${ticket._id})`,
+            "ticket",
+        );
+    }
+
+    /** POST restore a soft-deleted message */
+    public async restoreMessage(req: Request, res: Response) {
+        const user = res.locals!.user!;
+        const { ticketId, messageId } = req.params;
+
+        const ticket = await Ticket.findById(ticketId).orFail();
+
+        if (!ticketHasMessage(ticket, messageId)) {
+            return res.status(404).json({ error: "Message not found in this ticket" });
+        }
+
+        const message = await Message.findById(messageId).setOptions(WITH_DELETED).orFail();
+
+        if (!message.deletedAt) {
+            return res.status(400).json({ error: "Message is not deleted" });
+        }
+
+        await restoreDeleted(message);
+
+        res.json({ message: "Message restored successfully!" });
+
+        await LogService.generate(
+            user.id,
+            `Restored a message in ${ticket.type}: [**${ticket.title}**](${config.baseUrl}/${ticket.type}s/${ticket._id})`,
+            "ticket",
+        );
     }
 }
 

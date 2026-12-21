@@ -1,5 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { IMessage } from "@tc/types/Message";
+import { softDeletePlugin } from "../plugins/softDeletePlugin";
 
 const MessageSchema = new Schema<IMessage>(
     {
@@ -12,6 +13,8 @@ const MessageSchema = new Schema<IMessage>(
     },
     { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } },
 );
+
+MessageSchema.plugin(softDeletePlugin);
 
 const Message = mongoose.model<IMessage>("Message", MessageSchema);
 

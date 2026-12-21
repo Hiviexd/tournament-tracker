@@ -58,14 +58,18 @@ export default function TicketCard({ ticket }: ITicketCardProps) {
         return "success";
     }, [ticket.isActive, ticket.lastResponseAt]);
 
-    const messageCount = useMemo(() => ticket.messages.filter((message) => !message.isNote).length, [ticket.messages]);
+    const visibleMessages = useMemo(
+        () => ticket.messages.filter((message) => !message.isNote && !message.deletedAt),
+        [ticket.messages],
+    );
+    const messageCount = visibleMessages.length;
 
     // dim if the status color is not success and the last non-note message is isCommittee
     const shouldDim = useMemo(() => {
         if (!ticket.isActive) return false;
-        const lastMessage = ticket.messages.filter((message) => !message.isNote)[ticket.messages.length - 1];
+        const lastMessage = visibleMessages[visibleMessages.length - 1];
         return getStatusColor !== "success" && lastMessage?.isCommittee;
-    }, [ticket.messages, getStatusColor, ticket.isActive]);
+    }, [visibleMessages, getStatusColor, ticket.isActive]);
 
     return (
         <Card

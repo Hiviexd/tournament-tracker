@@ -89,6 +89,19 @@ describe("default filter", () => {
         expect(populated.get("things").map((thing: { name: string }) => thing.name)).toEqual(["live"]);
     });
 
+    it("includes them in populates when WITH_DELETED is set", async () => {
+        const { owner } = await seed();
+
+        const populated = await Owner.findById(owner._id).populate({ path: "things", options: WITH_DELETED }).orFail();
+
+        expect(
+            populated
+                .get("things")
+                .map((thing: { name: string }) => thing.name)
+                .sort(),
+        ).toEqual(["gone", "live"]);
+    });
+
     it("hides them from populates called after an aggregate", async () => {
         const { owner } = await seed();
 

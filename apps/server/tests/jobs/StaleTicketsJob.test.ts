@@ -108,6 +108,17 @@ describe("StaleTicketsJob", () => {
         expect(sentWebhooks()).toHaveLength(1);
     });
 
+    it("treats a deleted committee reply as absent", async () => {
+        given(
+            ticket({
+                days: 12,
+                messages: [msg(hostAuthor), { ...msg(committeeA), deletedAt: new Date() }],
+            }),
+        );
+        await run();
+        expect(sentWebhooks()).toHaveLength(1);
+    });
+
     describe("7 to 9 days without a response", () => {
         it.each([7, 9])("posts a reminder without pings at day %i", async (days) => {
             given(ticket({ days, messages: [msg(committeeA), msg(hostAuthor)] }));

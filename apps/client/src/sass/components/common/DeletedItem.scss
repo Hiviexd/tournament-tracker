@@ -2,8 +2,14 @@
     opacity: 0.55;
 }
 
+.mantine-Alert-root[data-deleted="true"] {
+    position: relative;
+    overflow: hidden;
+}
+
 // Card rows use `::after` for their own effects, and `.tournament-card-content` sits at z-index 10
-.mantine-Card-root[data-deleted="true"]::before {
+.mantine-Card-root[data-deleted="true"]::before,
+.mantine-Alert-root[data-deleted="true"]::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -14,7 +20,7 @@
 }
 
 // Table and list rows cannot hold an absolute overlay
-:not(.mantine-Card-root)[data-deleted="true"] {
+:not(.mantine-Card-root):not(.mantine-Alert-root)[data-deleted="true"] {
     text-decoration: line-through;
 }
 

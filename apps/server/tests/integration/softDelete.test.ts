@@ -10,6 +10,7 @@ import resourcesRouter from "../../routers/resourcesRouter";
 import templatesRouter from "../../routers/templatesRouter";
 import tournamentsRouter from "../../routers/tournamentsRouter";
 import votingsRouter from "../../routers/votingsRouter";
+import ticketsRouter from "../../routers/ticketsRouter";
 import Article from "../../models/articleModel";
 import Infringement from "../../models/infringementModel";
 import Resource from "../../models/resourceModel";
@@ -17,14 +18,16 @@ import Template from "../../models/templateModel";
 import Tournament from "../../models/tournamentModel";
 import User from "../../models/userModel";
 import Voting from "../../models/votingModel";
+import Ticket from "../../models/ticketModel";
+import Message from "../../models/messageModel";
 import "../../models/attachmentModel";
-import "../../models/messageModel";
 import "../../models/reviewModel";
 import "../../models/voteModel";
 import { WITH_DELETED } from "../../plugins/softDeletePlugin";
 
 vi.mock("@tc/config", () => ({ default: { baseUrl: "https://example.test" } }));
 vi.mock("../../services/UploadService", () => ({ default: {} }));
+vi.mock("../../services/LogService", () => ({ default: { generate: vi.fn(), generateSystem: vi.fn() } }));
 vi.mock("../../services/discord/WebhookBuilder", () => ({
     WebhookBuilder: class {
         addEmbed() {
@@ -61,6 +64,7 @@ beforeAll(async () => {
     app.use("/api/resources", resourcesRouter);
     app.use("/api/templates", templatesRouter);
     app.use("/api/infringements", infringementsRouter);
+    app.use("/api/tickets", ticketsRouter);
 
     const notFoundHandler: ErrorRequestHandler = (err, _req, res, _next) => {
         res.status(err.name === "DocumentNotFoundError" ? 404 : 500).json({ error: err.message });
@@ -389,5 +393,107 @@ describe("infringements", () => {
         await del(`/api/infringements/${infringementId}/delete`);
 
         expect((await post(`/api/infringements/${infringementId}/restore`)).status).toBe(404);
+    });
+});
+
+describe("ticket messages", () => {
+    let ticketId: string;
+    let keepId: string;
+    let dropId: string;
+    let authorId: Types.ObjectId;
+
+    async function insertMessage(content: string) {
+        const { insertedId } = await Message.collection.insertOne({
+            author: authorId,
+            content,
+            isCommittee: false,
+            createdAt: new Date(),
+        });
+        return insertedId;
+    }
+
+    beforeEach(async () => {
+        await loginAs(["admin"]);
+        authorId = new Types.ObjectId(sessionUserId);
+        keepId = (await insertMessage("Please keep this message")).toString();
+        dropId = (await insertMessage("Please delete this message")).toString();
+        const { insertedId } = await Ticket.collection.insertOne({
+            author: authorId,
+            type: "ticket",
+            assignedGroup: "tc",
+            title: "Example ticket",
+            messages: [new Types.ObjectId(keepId), new Types.ObjectId(dropId)],
+            isActive: true,
+            createdAt: new Date(),
+        });
+        ticketId = insertedId.toString();
+        expect((await del(`/api/tickets/${ticketId}/messages/${dropId}/delete`)).status).toBe(200);
+    });
+
+    it("soft-deletes the message without removing it from the ticket", async () => {
+        const raw = await Message.collection.findOne({ _id: new Types.ObjectId(dropId) });
+        const ticket = await Ticket.collection.findOne({ _id: new Types.ObjectId(ticketId) });
+
+        expect(raw?.deletedAt).toBeInstanceOf(Date);
+        expect(raw?.deletedBy?.toString()).toBe(sessionUserId);
+        expect(ticket?.messages.map(String)).toEqual([keepId, dropId]);
+    });
+
+    it("shows the deleted message to admins and hides it from everyone else", async () => {
+        const adminTicket = await (await get(`/api/tickets/${ticketId}`)).json();
+        expect(adminTicket.messages.map((message: { _id: string }) => message._id)).toEqual([keepId, dropId]);
+        expect(adminTicket.messages[1].deletedAt).toBeTruthy();
+
+        await loginAs(["tc"]);
+        const committeeTicket = await (await get(`/api/tickets/${ticketId}`)).json();
+        expect(committeeTicket.messages.map((message: { _id: string }) => message._id)).toEqual([keepId]);
+
+        await loginAs(["user"]);
+        const userTicket = await (await get(`/api/tickets/${ticketId}`)).json();
+        expect(userTicket.messages.map((message: { _id: string }) => message._id)).toEqual([keepId]);
+    });
+
+    it("rejects delete from committee", async () => {
+        await loginAs(["tc"]);
+        expect((await del(`/api/tickets/${ticketId}/messages/${keepId}/delete`)).status).toBe(401);
+    });
+
+    it("cannot be deleted twice", async () => {
+        expect((await del(`/api/tickets/${ticketId}/messages/${dropId}/delete`)).status).toBe(404);
+    });
+
+    it("keeps deleted message refs when saving a populated ticket", async () => {
+        const followUpId = await insertMessage("follow-up");
+        const ticket = await Ticket.findById(ticketId).populate({ path: "messages", options: WITH_DELETED }).orFail();
+        ticket.messages.push(followUpId as never);
+        await ticket.save();
+
+        const raw = await Ticket.collection.findOne({ _id: new Types.ObjectId(ticketId) });
+        expect(raw?.messages.map(String)).toEqual([keepId, dropId, followUpId.toString()]);
+    });
+
+    it("restores the message", async () => {
+        expect((await post(`/api/tickets/${ticketId}/messages/${dropId}/restore`)).status).toBe(200);
+
+        await loginAs(["tc"]);
+        const ticket = await (await get(`/api/tickets/${ticketId}`)).json();
+        expect(ticket.messages.map((message: { _id: string }) => message._id)).toEqual([keepId, dropId]);
+        expect(ticket.messages[1].deletedAt).toBeFalsy();
+    });
+
+    it("rejects deleting event messages", async () => {
+        const { insertedId } = await Message.collection.insertOne({
+            author: authorId,
+            content: "Ticket closed",
+            isCommittee: true,
+            event: "close",
+            createdAt: new Date(),
+        });
+        await Ticket.collection.updateOne({ _id: new Types.ObjectId(ticketId) }, { $push: { messages: insertedId } });
+
+        const response = await del(`/api/tickets/${ticketId}/messages/${insertedId}/delete`);
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: "Event messages cannot be deleted" });
+        expect(await Message.collection.findOne({ _id: insertedId })).not.toHaveProperty("deletedAt");
     });
 });

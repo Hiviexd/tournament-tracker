@@ -8,6 +8,7 @@ import DiscordUtils from "../services/discord/DiscordUtils";
 import utils from "@tc/utils/server";
 import LogService from "../services/LogService";
 import { ITicket } from "@tc/types/Ticket";
+import { WITH_DELETED } from "../plugins/softDeletePlugin";
 
 export default class StaleTicketsJob extends BaseJob {
     name = "StaleTickets";
@@ -15,7 +16,7 @@ export default class StaleTicketsJob extends BaseJob {
 
     protected async execute(): Promise<void> {
         const activeTickets = await Ticket.find({ isActive: true })
-            .populate("messages")
+            .populate({ path: "messages", options: WITH_DELETED })
             .populate("author", "username osuId")
             .populate("targetUser", "username osuId");
 
@@ -47,9 +48,9 @@ export default class StaleTicketsJob extends BaseJob {
             if (daysSinceLastResponse < 7) continue;
 
             // Skip if last non-note message is from committee
-            const messages = ticket.messages.filter((message) => !message.isNote);
+            const messages = ticket.messages.filter((message) => !message.isNote && !message.deletedAt);
             const lastMessage = messages[messages.length - 1];
-            if (lastMessage.isCommittee) continue;
+            if (lastMessage?.isCommittee) continue;
 
             const ticketType = ticket.type === "report" ? "Report" : "Ticket";
             const ticketUrl = `${config.baseUrl}/tickets/${ticket._id}`;

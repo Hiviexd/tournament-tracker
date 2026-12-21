@@ -26,6 +26,8 @@ interface IProps {
     ticket?: ITicket;
     message: IMessage;
     showTrueAuthor: boolean;
+    onDelete?: () => void;
+    onRestore?: () => void;
 }
 
 /** When to use committee identity over the true author */
@@ -58,18 +60,65 @@ function getTicketMessageBorderColor(ticket: ITicket | undefined, message: IMess
     return "var(--mantine-color-primary-light-color)";
 }
 
+function MessageMenu({
+    message,
+    onDelete,
+    onRestore,
+    includeCopy = true,
+}: {
+    message: IMessage;
+    onDelete?: () => void;
+    onRestore?: () => void;
+    includeCopy?: boolean;
+}) {
+    if (!includeCopy && !onDelete && !onRestore) return null;
+
+    return (
+        <Menu position="bottom-end" withArrow>
+            <Menu.Target>
+                <ActionIcon size="sm" variant="subtle">
+                    <FontAwesomeIcon icon="ellipsis-vertical" />
+                </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+                {includeCopy && (
+                    <Menu.Item
+                        leftSection={<FontAwesomeIcon icon="copy" />}
+                        onClick={() => utils.copyToClipboard(message.content)}>
+                        Copy Content
+                    </Menu.Item>
+                )}
+                {onDelete && (
+                    <Menu.Item color="danger" leftSection={<FontAwesomeIcon icon="trash" />} onClick={onDelete}>
+                        Delete
+                    </Menu.Item>
+                )}
+                {onRestore && (
+                    <Menu.Item color="success" leftSection={<FontAwesomeIcon icon="undo" />} onClick={onRestore}>
+                        Restore
+                    </Menu.Item>
+                )}
+            </Menu.Dropdown>
+        </Menu>
+    );
+}
+
 function TicketMessageBody({
     ticket,
     message,
     showTrueAuthor,
     mobileNoteIcon = false,
     committeeIdentityDisplay,
+    onDelete,
+    onRestore,
 }: {
     ticket?: ITicket;
     message: IMessage;
     showTrueAuthor: boolean;
     mobileNoteIcon?: boolean;
     committeeIdentityDisplay: CommitteeIdentityDisplay;
+    onDelete?: () => void;
+    onRestore?: () => void;
 }) {
     const displayProps = getTicketMessageUserDisplayProps(ticket, message, committeeIdentityDisplay, showTrueAuthor);
 
@@ -84,20 +133,7 @@ function TicketMessageBody({
                     {mobileNoteIcon && (
                         <FontAwesomeIcon icon="sticky-note" color="var(--mantine-color-info-light-color)" />
                     )}
-                    <Menu position="bottom-end" withArrow>
-                        <Menu.Target>
-                            <ActionIcon size="sm" variant="subtle">
-                                <FontAwesomeIcon icon="ellipsis-vertical" />
-                            </ActionIcon>
-                        </Menu.Target>
-                        <Menu.Dropdown>
-                            <Menu.Item
-                                leftSection={<FontAwesomeIcon icon="copy" />}
-                                onClick={() => utils.copyToClipboard(message.content)}>
-                                Copy Message
-                            </Menu.Item>
-                        </Menu.Dropdown>
-                    </Menu>
+                    <MessageMenu message={message} onDelete={onDelete} onRestore={onRestore} />
                 </Group>
             </Group>
             <Box hiddenFrom="xs">
@@ -123,9 +159,10 @@ function TicketMessageBody({
     );
 }
 
-export default function TicketMessage({ ticket, message, showTrueAuthor }: IProps) {
+export default function TicketMessage({ ticket, message, showTrueAuthor, onDelete, onRestore }: IProps) {
     const theme = useMantineTheme();
     const mobileNoteIcon = useMediaQuery(`(max-width: ${theme.breakpoints.xs})`);
+    const deleted = !!message.deletedAt;
 
     // Notes
     // TODO: split into its own component and make mobile ver less ass
@@ -135,13 +172,16 @@ export default function TicketMessage({ ticket, message, showTrueAuthor }: IProp
                 radius="md"
                 variant="light"
                 color="info"
-                icon={!mobileNoteIcon && <FontAwesomeIcon icon="sticky-note" />}>
+                icon={!mobileNoteIcon && <FontAwesomeIcon icon="sticky-note" />}
+                mod={{ deleted }}>
                 <TicketMessageBody
                     ticket={ticket}
                     message={message}
                     showTrueAuthor={showTrueAuthor}
                     mobileNoteIcon={mobileNoteIcon ?? false}
                     committeeIdentityDisplay="whenMasked"
+                    onDelete={onDelete}
+                    onRestore={onRestore}
                 />
             </Alert>
         );
@@ -152,7 +192,7 @@ export default function TicketMessage({ ticket, message, showTrueAuthor }: IProp
         const eventLogUserDisplay = getTicketMessageUserDisplayProps(ticket, message, "whenMasked", showTrueAuthor);
         const committeeFacade = "username" in eventLogUserDisplay ? eventLogUserDisplay.username : undefined;
         return (
-            <Group gap="xs" align="center" mx="lg">
+            <Group gap="xs" align="center" mx="lg" mod={{ deleted }}>
                 <ThemeIcon size="sm" radius="xl" color={isClosing ? "red" : "green"} variant="filled">
                     <FontAwesomeIcon icon={isClosing ? "lock" : "lock-open"} size="xs" />
                 </ThemeIcon>
@@ -161,6 +201,7 @@ export default function TicketMessage({ ticket, message, showTrueAuthor }: IProp
                     {isClosing ? "closed" : "reopened"} this {ticket.isTicket ? "ticket" : "report"}{" "}
                     <DateBadge date={message.createdAt} staticColor size="sm" />
                 </Text>
+                <MessageMenu message={message} onDelete={onDelete} onRestore={onRestore} includeCopy={false} />
             </Group>
         );
     }
@@ -171,6 +212,7 @@ export default function TicketMessage({ ticket, message, showTrueAuthor }: IProp
                 shadow="sm"
                 p="lg"
                 radius="md"
+                mod={{ deleted }}
                 style={(t) => ({
                     borderLeft: `4px solid ${getTicketMessageBorderColor(ticket, message, t)}`,
                 })}>
@@ -179,6 +221,8 @@ export default function TicketMessage({ ticket, message, showTrueAuthor }: IProp
                     message={message}
                     showTrueAuthor={showTrueAuthor}
                     committeeIdentityDisplay="always"
+                    onDelete={onDelete}
+                    onRestore={onRestore}
                 />
             </Card>
         );

@@ -14,5 +14,7 @@ router.patch("/:ticketId/toggleStatus", auth.isLoggedIn, auth.isCommittee, Ticke
 router.patch("/:ticketId/updateThreadId", auth.isLoggedIn, auth.isCommittee, TicketsController.updateThreadId);
 router.patch("/:ticketId/snooze", auth.isLoggedIn, auth.isCommittee, TicketsController.snoozeTicket);
 router.patch("/:ticketId/edit", auth.isLoggedIn, auth.isCommittee, TicketsController.editReport);
+router.delete("/:ticketId/messages/:messageId/delete", auth.isLoggedIn, auth.isAdmin, TicketsController.deleteMessage);
+router.post("/:ticketId/messages/:messageId/restore", auth.isLoggedIn, auth.isAdmin, TicketsController.restoreMessage);
 
 export default router;
