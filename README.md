@@ -77,7 +77,3 @@ This is purely for self-documentation purposes.
 
 - `--skip-deploy`: Skip the deployment of the project to production
 - `--skip-client-refresh`: Skip the client refresh notification
-
-### References
-
-- [DeepWiki Overview](https://deepwiki.com/Hiviexd/tournament-tracker)
