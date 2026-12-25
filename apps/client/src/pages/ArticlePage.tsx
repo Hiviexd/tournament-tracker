@@ -58,6 +58,19 @@ function hasMarkdownHeadings(content?: string) {
     return false;
 }
 
+function getHashTarget() {
+    const hash = window.location.hash.slice(1);
+    if (!hash) {
+        return null;
+    }
+
+    try {
+        return document.getElementById(decodeURIComponent(hash));
+    } catch {
+        return null;
+    }
+}
+
 function ArticleLoadingState() {
     return (
         <Stack gap="lg">
@@ -122,6 +135,12 @@ export default function ArticlePage() {
             reinitializeTocRef.current();
         }
     }, [article?.content]);
+
+    useLayoutEffect(() => {
+        if (article?._id) {
+            getHashTarget()?.scrollIntoView({ block: "start" });
+        }
+    }, [article?._id]);
 
     if (isLoading) {
         return <ArticleLoadingState />;
@@ -298,7 +317,16 @@ export default function ArticlePage() {
                                     href: `#${data.id}`,
                                     children: data.value,
                                     onClick: (event) => {
+                                        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                                            return;
+                                        }
+
                                         event.preventDefault();
+                                        const hash = `#${data.id}`;
+                                        navigate(
+                                            { search: location.search, hash },
+                                            { replace: location.hash === hash },
+                                        );
                                         data.getNode().scrollIntoView({
                                             behavior: "smooth",
                                             block: "start",
