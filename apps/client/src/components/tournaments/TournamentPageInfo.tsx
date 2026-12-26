@@ -17,7 +17,7 @@ import ReportsMiniSection from "../common/ReportsMiniSection";
 import VotingsMiniSection from "../common/VotingsMiniSection";
 import { loggedInUserAtom } from "../../store/atoms";
 import { useAtom } from "jotai";
-import capitalize from "lodash/capitalize.js";
+import { capitalize } from "@tc/utils/text";
 import { useNavigate } from "react-router";
 import { ITicket } from "@tc/types/Ticket";
 import { IVoting } from "@tc/types/Voting";

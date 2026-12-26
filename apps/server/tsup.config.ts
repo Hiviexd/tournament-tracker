@@ -13,6 +13,6 @@ export default defineConfig({
     clean: true,
     dts: false,
     external: ["express", "express-async-errors"],
-    noExternal: ["lodash", "dayjs", "@tc/utils", "@tc/config", "@tc/types"],
+    noExternal: ["dayjs", "@tc/utils", "@tc/config", "@tc/types"],
     tsconfig: "tsconfig.json",
 });

@@ -1,11 +1,9 @@
 import User from "../models/userModel";
-import isEqual from "lodash/isEqual.js";
-import sampleSize from "lodash/sampleSize.js";
-import shuffle from "lodash/shuffle.js";
 import { IUser, UserGroup } from "@tc/types/User";
 import { IOsuUser } from "@tc/types/OsuApi";
 import OsuApiService from "./OsuApiService";
 import LogService from "./LogService";
+import { sampleSize } from "../utils/sampleSize";
 import { Document, Types } from "mongoose";
 
 class UserService {
@@ -39,31 +37,20 @@ class UserService {
             await user.save();
             LogService.generate(user.id, "Verified their account for the first time", "account");
         } else {
-            let saveTrigger = false;
             let oldUsername: string | undefined;
 
             if (user.username !== username) {
                 oldUsername = user.username;
                 user.username = username;
-                saveTrigger = true;
             }
 
-            if (user.coverUrl !== coverUrl) {
-                user.coverUrl = coverUrl;
-                saveTrigger = true;
-            }
+            user.coverUrl = coverUrl;
+            user.country = country;
 
-            if (!isEqual(user.country, country)) {
-                user.country = country;
-                saveTrigger = true;
-            }
+            if (user.isModified()) await user.save();
 
-            if (saveTrigger) {
-                await user.save();
-
-                if (oldUsername) {
-                    LogService.generate(user.id, `Username changed from "${oldUsername}" to "${username}"`, "account");
-                }
+            if (oldUsername) {
+                LogService.generate(user.id, `Username changed from "${oldUsername}" to "${username}"`, "account");
             }
         }
 
@@ -182,10 +169,8 @@ class UserService {
             });
         }
 
-        // shuffle users to ensure random pairings
-        const shuffledUsers = shuffle(users);
-
-        selectedUsers.push(...sampleSize(shuffledUsers, count - selectedUsers.length));
+        // random picks ensure random pairings
+        selectedUsers.push(...sampleSize(users, count - selectedUsers.length));
 
         await User.updateMany({ _id: { $in: selectedUsers.map((user) => user._id) } }, { $set: { [bagField]: false } });
 

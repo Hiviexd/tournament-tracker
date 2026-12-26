@@ -4,11 +4,7 @@ import UserService from "../../services/UserService";
 import User from "../../models/userModel";
 import { createMockTCUsers, createMockCCUsers } from "../utils/users";
 
-const lodashAssignMocks = vi.hoisted(() => ({
-    sampleSize: vi.fn(),
-    /** Preserve order so sampleSize receives the same user array as from DB */
-    shuffle: vi.fn((users: unknown[]) => [...users]),
-}));
+const { sampleSizeMock } = vi.hoisted(() => ({ sampleSizeMock: vi.fn() }));
 
 // Mock the User model
 vi.mock("../../models/userModel", () => ({
@@ -19,8 +15,7 @@ vi.mock("../../models/userModel", () => ({
     },
 }));
 
-vi.mock("lodash/sampleSize.js", () => ({ default: lodashAssignMocks.sampleSize }));
-vi.mock("lodash/shuffle.js", () => ({ default: lodashAssignMocks.shuffle }));
+vi.mock("../../utils/sampleSize", () => ({ sampleSize: sampleSizeMock }));
 
 interface MockUserModel {
     countDocuments: ReturnType<typeof vi.fn>;
@@ -45,8 +40,8 @@ describe("UserService", () => {
                 mockUser.find.mockResolvedValue(mockTCUsers);
                 mockUser.updateMany.mockResolvedValue({ acknowledged: true });
 
-                // Mock lodash to return first 2 users predictably
-                lodashAssignMocks.sampleSize.mockReturnValue([mockTCUsers[0], mockTCUsers[1]]);
+                // Mock sampleSize to return first 2 users predictably
+                sampleSizeMock.mockReturnValue([mockTCUsers[0], mockTCUsers[1]]);
 
                 // Act
                 const result = await UserService.assignReviewers("tc");
@@ -79,7 +74,7 @@ describe("UserService", () => {
                 mockUser.find.mockResolvedValue([mockTCUsers[2], mockTCUsers[3], mockTCUsers[4]]);
                 mockUser.updateMany.mockResolvedValue({ acknowledged: true });
 
-                lodashAssignMocks.sampleSize.mockReturnValue([mockTCUsers[2], mockTCUsers[3]]);
+                sampleSizeMock.mockReturnValue([mockTCUsers[2], mockTCUsers[3]]);
 
                 // Act
                 const result = await UserService.assignReviewers("tc", usersToExclude);
@@ -112,7 +107,7 @@ describe("UserService", () => {
                     .mockResolvedValueOnce(mockTCUsers); // Second call after reset returns all users
                 mockUser.updateMany.mockResolvedValue({ acknowledged: true });
 
-                lodashAssignMocks.sampleSize.mockReturnValue([mockTCUsers[1]]);
+                sampleSizeMock.mockReturnValue([mockTCUsers[1]]);
 
                 // Act
                 const result = await UserService.assignReviewers("tc");
@@ -153,7 +148,7 @@ describe("UserService", () => {
                     .mockResolvedValueOnce(availableAfterReset); // Second call after reset
                 mockUser.updateMany.mockResolvedValue({ acknowledged: true });
 
-                lodashAssignMocks.sampleSize.mockReturnValue([mockTCUsers[2]]);
+                sampleSizeMock.mockReturnValue([mockTCUsers[2]]);
 
                 // Act
                 const result = await UserService.assignReviewers("tc", usersToExclude);
@@ -231,7 +226,7 @@ describe("UserService", () => {
                 mockUser.find.mockResolvedValue(mockCCUsers);
                 mockUser.updateMany.mockResolvedValue({ acknowledged: true });
 
-                lodashAssignMocks.sampleSize.mockReturnValue([mockCCUsers[0], mockCCUsers[1]]);
+                sampleSizeMock.mockReturnValue([mockCCUsers[0], mockCCUsers[1]]);
 
                 // Act
                 const result = await UserService.assignReviewers("cc");
@@ -260,7 +255,7 @@ describe("UserService", () => {
                 mockUser.find.mockResolvedValue([mockCCUsers[1], mockCCUsers[2], mockCCUsers[3]]);
                 mockUser.updateMany.mockResolvedValue({ acknowledged: true });
 
-                lodashAssignMocks.sampleSize.mockReturnValue([mockCCUsers[1], mockCCUsers[2]]);
+                sampleSizeMock.mockReturnValue([mockCCUsers[1], mockCCUsers[2]]);
 
                 // Act
                 const result = await UserService.assignReviewers("cc", usersToExclude);
@@ -285,7 +280,7 @@ describe("UserService", () => {
                 mockUser.find.mockResolvedValue(mockTCUsers);
                 mockUser.updateMany.mockResolvedValue({ acknowledged: true });
 
-                lodashAssignMocks.sampleSize.mockReturnValue([mockTCUsers[0], mockTCUsers[1]]);
+                sampleSizeMock.mockReturnValue([mockTCUsers[0], mockTCUsers[1]]);
 
                 // Act
                 const result = await UserService.assignReviewers("tc", []);
@@ -325,7 +320,7 @@ describe("UserService", () => {
                 mockUser.find.mockResolvedValue(activeTCUsers); // Only active reviewers returned
                 mockUser.updateMany.mockResolvedValue({ acknowledged: true });
 
-                lodashAssignMocks.sampleSize.mockReturnValue(activeTCUsers);
+                sampleSizeMock.mockReturnValue(activeTCUsers);
 
                 // Act
                 const result = await UserService.assignReviewers("tc");
@@ -352,12 +347,12 @@ describe("UserService", () => {
             mockUser.countDocuments.mockResolvedValue(3);
             mockUser.find.mockResolvedValue(mockCCUsers);
             mockUser.updateMany.mockResolvedValue({ acknowledged: true });
-            lodashAssignMocks.sampleSize.mockReturnValue([mockCCUsers[1]]);
+            sampleSizeMock.mockReturnValue([mockCCUsers[1]]);
 
             const result = await UserService.assignMainReviewer("cc");
 
             expect(result).toBe(mockCCUsers[1]);
-            expect(lodashAssignMocks.sampleSize).toHaveBeenCalledWith(mockCCUsers, 1);
+            expect(sampleSizeMock).toHaveBeenCalledWith(mockCCUsers, 1);
             expect(mockUser.find).toHaveBeenCalledWith({
                 groups: { $in: ["cc"] },
                 isActiveReviewer: true,
@@ -375,7 +370,7 @@ describe("UserService", () => {
             mockUser.countDocuments.mockResolvedValue(3);
             mockUser.find.mockResolvedValueOnce([]).mockResolvedValueOnce(mockCCUsers);
             mockUser.updateMany.mockResolvedValue({ acknowledged: true });
-            lodashAssignMocks.sampleSize.mockReturnValue([mockCCUsers[0]]);
+            sampleSizeMock.mockReturnValue([mockCCUsers[0]]);
 
             const result = await UserService.assignMainReviewer("cc");
 
@@ -407,7 +402,7 @@ describe("UserService", () => {
             mockUser.countDocuments.mockResolvedValue(2);
             mockUser.find.mockResolvedValueOnce([mockCCUsers[0]]).mockResolvedValueOnce([mockCCUsers[1]]);
             mockUser.updateMany.mockResolvedValue({ acknowledged: true });
-            lodashAssignMocks.sampleSize.mockReturnValue([]);
+            sampleSizeMock.mockReturnValue([]);
 
             await UserService.assignMainReviewer("cc", usersToExclude);
 

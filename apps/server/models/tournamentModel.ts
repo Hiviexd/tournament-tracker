@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { ITournament } from "@tc/types/Tournament";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import utils from "@tc/utils/server";
 import { softDeletePlugin } from "../plugins/softDeletePlugin";
 

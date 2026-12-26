@@ -23,8 +23,7 @@ import { WebhookBuilder } from "./discord/WebhookBuilder";
 import { EmbedBuilder } from "./discord/EmbedBuilder";
 import DiscordUtils from "./discord/DiscordUtils";
 import config from "@tc/config";
-import capitalize from "lodash/capitalize.js";
-import startCase from "lodash/startCase.js";
+import { capitalize, startCase } from "@tc/utils/text";
 import dayjs from "@tc/utils/dayjs";
 
 class TournamentService {

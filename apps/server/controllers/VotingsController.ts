@@ -5,7 +5,7 @@ import Vote from "../models/voteModel";
 import { VotingQueryParams, VOTING_CATEGORIES, SANCTION_BAN_TYPES } from "@tc/types/Voting";
 import { DiscordRoleName } from "@tc/types/NotificationJob";
 import { areSanctionVoteOptions } from "@tc/utils";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import { TIME_BASED_TYPES } from "@tc/types/Infringement";
 import { OSU_CHAT_MESSAGE_MAX_LENGTH } from "@tc/types/OsuApi";
 import User from "../models/userModel";

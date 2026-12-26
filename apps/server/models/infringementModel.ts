@@ -1,6 +1,6 @@
 import mongoose, { Schema, Types } from "mongoose";
 import { IInfringement, IInfringementStatics, InfringementType, TIME_BASED_TYPES } from "@tc/types/Infringement";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import { softDeletePlugin } from "../plugins/softDeletePlugin";
 
 const InfringementSchema = new Schema<IInfringement, IInfringementStatics>(

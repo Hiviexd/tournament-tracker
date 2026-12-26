@@ -104,9 +104,6 @@ importers:
       jotai:
         specifier: ^2.18.0
         version: 2.18.0(@babel/core@8.0.1)(@babel/template@8.0.0)(@types/react@19.1.13)(react@19.2.8)
-      lodash:
-        specifier: ^4.17.23
-        version: 4.17.23
       nuqs:
         specifier: ^2.4.3
         version: 2.6.0(react-router-dom@7.13.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-router@7.13.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
@@ -162,9 +159,6 @@ importers:
       '@types/babel__core':
         specifier: ^7.20.5
         version: 7.20.5
-      '@types/lodash':
-        specifier: ^4.17.17
-        version: 4.17.20
       '@types/node':
         specifier: ^24.1.0
         version: 24.5.2
@@ -258,9 +252,6 @@ importers:
       kleur:
         specifier: ^4.1.5
         version: 4.1.5
-      lodash:
-        specifier: ^4.17.23
-        version: 4.17.23
       mongoose:
         specifier: 8.24.8
         version: 8.24.8
@@ -295,9 +286,6 @@ importers:
       '@types/express-session':
         specifier: ^1.18.0
         version: 1.18.2
-      '@types/lodash':
-        specifier: ^4.17.17
-        version: 4.17.20
       '@types/morgan':
         specifier: ^1.9.9
         version: 1.9.10
@@ -2052,9 +2040,6 @@ packages:
 
   '@types/jsesc@2.5.1':
     resolution: {integrity: sha512-9VN+6yxLOPLOav+7PwjZbxiID2bVaeq0ED4qSQmdQTdjnXJSaCVKTR58t15oqH1H5t8Ng2ZX1SabJVoN9Q34bw==}
-
-  '@types/lodash@4.17.20':
-    resolution: {integrity: sha512-H3MHACvFUEiujabxhaI/ImO6gUrd8oOurg7LQtS7mbwIXA/cUqWrvBsaeJ23aZEPk1TAYkurjfMbSELfoCXlGA==}
 
   '@types/luxon@3.7.1':
     resolution: {integrity: sha512-H3iskjFIAn5SlJU7OuxUmTEpebK6TKB8rxZShDslBMZJ5u9S//KM1sbdAisiSrqwLQncVjnpi2OK2J51h+4lsg==}
@@ -6816,8 +6801,6 @@ snapshots:
   '@types/http-errors@2.0.5': {}
 
   '@types/jsesc@2.5.1': {}
-
-  '@types/lodash@4.17.20': {}
 
   '@types/luxon@3.7.1': {}
 

@@ -1,5 +1,5 @@
 import { Types } from "mongoose";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import Tournament from "../models/tournamentModel";
 import User from "../models/userModel";
 import Review from "../models/reviewModel";

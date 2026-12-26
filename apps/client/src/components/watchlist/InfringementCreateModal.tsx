@@ -8,7 +8,7 @@ import { useAddInfringement } from "../../hooks/useInfringements";
 import { InfringementType, TIME_BASED_TYPES } from "@tc/types/Infringement";
 import { IUser } from "@tc/types/User";
 import { clearAutoSavedValue } from "../../hooks/useAutoSave";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import utils, { isString } from "@tc/utils/client";
 import { useConfirmModal } from "../../hooks/useModals";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";

@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import dayjs from "@tc/utils/dayjs";
 import { InfringementType, TIME_BASED_TYPES, WatchlistQuery } from "@tc/types/Infringement";
 import InfringementService from "../services/InfringementService";

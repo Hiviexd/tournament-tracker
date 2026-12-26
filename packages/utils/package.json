@@ -10,6 +10,7 @@
         "./dayjs": "./dayjs.ts",
         "./extraLinks": "./extraLinks.ts",
         "./common": "./common.ts",
+        "./text": "./text.ts",
         "./backend": "./backend.ts",
         "./frontend": "./frontend.ts"
     },

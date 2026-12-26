@@ -5,7 +5,7 @@ import { IVoting, SANCTION_BAN_TYPES } from "@tc/types/Voting";
 import { IUser } from "@tc/types/User";
 import { OSU_CHAT_MESSAGE_MAX_LENGTH } from "@tc/types/OsuApi";
 import { VOTE_COLORS } from "../../constants";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import { clearAutoSavedValue } from "../../hooks/useAutoSave";
 import utils, { isString } from "@tc/utils/client";
 

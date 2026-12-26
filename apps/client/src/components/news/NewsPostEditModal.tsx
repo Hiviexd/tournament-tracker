@@ -3,7 +3,7 @@ import { useForm } from "@mantine/form";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { IArticle } from "@tc/types/Article";
 import { TOURNAMENT_TYPES } from "@tc/types/Tournament";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import { useEditNewsPost } from "../../hooks/useNewsPosts";
 import { useEffect } from "react";
 import TextEditor from "../common/TextEditor";

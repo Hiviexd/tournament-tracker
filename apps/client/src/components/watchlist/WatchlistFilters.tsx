@@ -4,7 +4,7 @@ import { InfringementType } from "@tc/types/Infringement";
 import { pickStringUnion } from "@tc/utils/client";
 import { IUser } from "@tc/types/User";
 import UserSearch from "../common/UserSearch";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 
 interface FilterValues {
     type: InfringementType | "";

@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import { isString } from "@tc/utils/common";
 import Template from "../models/templateModel";
 import LogService from "../services/LogService";

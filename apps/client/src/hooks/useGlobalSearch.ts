@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import isEqual from "lodash/isEqual.js";
 import utils from "@tc/utils/client";
 import { routes, IRoute } from "../base/header.config";
 import { ITournament } from "@tc/types/Tournament";
@@ -10,6 +9,7 @@ import { IResource } from "@tc/types/Resource";
 import { useAtom } from "jotai";
 import { loggedInUserAtom } from "../store/atoms";
 import { useLocalPreference } from "./useLocalPreferences";
+import { isDeepEqual } from "../lib/isDeepEqual";
 
 export interface ISearchItem {
     object: Partial<ITournament | IVoting | ITicket | IArticle | IResource | IRoute>;
@@ -177,7 +177,7 @@ export function useSearchHistory() {
 
     const addSearchItem = (item: ISearchItem) => {
         // Dedupe items
-        const filtered = lastSearches.filter((search) => !isEqual(search, item));
+        const filtered = lastSearches.filter((search) => !isDeepEqual(search, item));
 
         // Add the new item at the beginning and limit to 4 items
         const newSearches = [item, ...filtered].slice(0, 4);

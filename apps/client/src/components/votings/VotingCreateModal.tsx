@@ -11,7 +11,7 @@ import {
 import { UserGroup, IUser } from "@tc/types/User";
 import { OSU_CHAT_MESSAGE_MAX_LENGTH } from "@tc/types/OsuApi";
 import { VOTE_COLORS, PREDEFINED_OPTIONS, VOTE_PRESETS } from "../../constants";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import { useFileUpload } from "../../hooks/useFileUpload";
 import utils, { pickStringUnion, isString } from "@tc/utils/client";
 import { clearAutoSavedValue } from "../../hooks/useAutoSave";

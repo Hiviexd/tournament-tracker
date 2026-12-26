@@ -13,7 +13,7 @@ import DiscordUtils from "../services/discord/DiscordUtils";
 import config from "@tc/config";
 import utils from "@tc/utils/server";
 import TicketService from "../services/TicketService";
-import capitalize from "lodash/capitalize.js";
+import { capitalize } from "@tc/utils/text";
 import UploadService from "../services/UploadService";
 import OsuBotService from "../services/OsuBotService";
 import { MAX_AUTO_CLOSE_DAYS } from "@tc/types/Ticket";

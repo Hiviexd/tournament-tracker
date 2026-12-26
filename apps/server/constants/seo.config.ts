@@ -1,7 +1,7 @@
 import TournamentModel from "../models/tournamentModel";
 import VotingModel from "../models/votingModel";
 import TicketModel from "../models/ticketModel";
-import capitalize from "lodash/capitalize.js";
+import { capitalize } from "@tc/utils/text";
 import utils from "@tc/utils/server";
 
 interface SEORoute {

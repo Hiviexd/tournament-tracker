@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { IResource, ResourceCategory } from "@tc/types/Resource";
 import UserLink from "../common/UserLink";
-import capitalize from "lodash/capitalize.js";
+import { capitalize } from "@tc/utils/text";
 
 const CATEGORY_ICONS = {
     discord: ["fab", "discord"],

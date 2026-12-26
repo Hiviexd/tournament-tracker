@@ -3,7 +3,7 @@ import { IReview } from "@tc/types/Review";
 import { IUser, UserGroup } from "@tc/types/User";
 import UserDisplay from "../common/UserDisplay";
 import MarkdownText from "../common/MarkdownText";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import { ITournament } from "@tc/types/Tournament";
 import utils from "@tc/utils/client";
 import { useAtom } from "jotai";

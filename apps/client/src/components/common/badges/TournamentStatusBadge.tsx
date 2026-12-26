@@ -2,7 +2,7 @@ import { Badge, type MantineSize } from "@mantine/core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { TournamentStatus } from "@tc/types/Tournament";
 import utils from "@tc/utils/client";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 
 interface IProps {
     status: TournamentStatus;

@@ -5,7 +5,7 @@ import TournamentCard from "../tournaments/TournamentCard";
 import { ITournament } from "@tc/types/Tournament";
 import { IUser } from "@tc/types/User";
 import EmptyState from "../common/EmptyState";
-import capitalize from "lodash/capitalize.js";
+import { capitalize } from "@tc/utils/text";
 import { useDisclosure } from "@mantine/hooks";
 
 interface IProps {

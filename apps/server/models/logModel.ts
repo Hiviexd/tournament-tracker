@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { ILog } from "@tc/types/Log";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 
 const LogSchema = new Schema<ILog>(
     {

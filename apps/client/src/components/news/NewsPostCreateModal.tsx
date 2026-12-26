@@ -1,7 +1,7 @@
 import { Modal, TextInput, Stack, Button, Box } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 import { TOURNAMENT_TYPES } from "@tc/types/Tournament";
 import { useCreateNewsPost } from "../../hooks/useNewsPosts";
 import TextEditor from "../common/TextEditor";

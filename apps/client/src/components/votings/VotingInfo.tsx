@@ -19,7 +19,7 @@ import {
     getSanctionApplyState,
     formatHostsList,
 } from "@tc/utils/client";
-import startCase from "lodash/startCase.js";
+import { startCase } from "@tc/utils/text";
 
 // Mantine
 import {
