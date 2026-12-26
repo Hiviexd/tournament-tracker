@@ -16,7 +16,7 @@ import TicketService from "../services/TicketService";
 import capitalize from "lodash/capitalize.js";
 import UploadService from "../services/UploadService";
 import OsuBotService from "../services/OsuBotService";
-import { AUTO_CLOSE_DELAYS, AutoCloseDelay } from "@tc/types/Ticket";
+import { MAX_AUTO_CLOSE_DAYS } from "@tc/types/Ticket";
 import { WITH_DELETED, restoreDeleted, softDelete } from "../plugins/softDeletePlugin";
 
 const DEFAULT_POPULATE = [
@@ -514,13 +514,15 @@ class TicketsController {
         await webhookBuilder.send();
     }
 
-    /** PATCH schedule, reschedule or cancel (`delay: null`) an automatic close */
+    /** PATCH schedule, reschedule or cancel (`hours: null`) an automatic close */
     public async scheduleAutoClose(req: Request, res: Response) {
         const user = res.locals!.user!;
-        const delay: AutoCloseDelay | null = req.body.delay;
+        const hours: number | null = req.body.hours;
 
-        if (delay !== null && !Object.keys(AUTO_CLOSE_DELAYS).includes(delay)) {
-            return res.status(400).json({ error: "Invalid auto-close delay" });
+        if (hours !== null && (!Number.isInteger(hours) || hours < 1 || hours > MAX_AUTO_CLOSE_DAYS * 24)) {
+            return res
+                .status(400)
+                .json({ error: `Auto-close must be between 1 hour and ${MAX_AUTO_CLOSE_DAYS} days from now` });
         }
 
         const ticket = await Ticket.findById(req.params.ticketId).orFail();
@@ -529,7 +531,7 @@ class TicketsController {
             return res.status(400).json({ error: `This ${ticket.type} is already closed` });
         }
 
-        const autoCloseAt = delay ? new Date(Date.now() + AUTO_CLOSE_DELAYS[delay]) : undefined;
+        const autoCloseAt = hours ? new Date(Date.now() + hours * 60 * 60 * 1000) : undefined;
         ticket.autoCloseAt = autoCloseAt;
         ticket.autoCloseBy = autoCloseAt ? user : undefined;
         await ticket.save();

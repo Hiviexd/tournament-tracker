@@ -4,14 +4,8 @@ import { IMessage } from "./Message";
 
 export type TicketType = "ticket" | "report";
 
-/** How long to wait before auto-closing, in milliseconds */
-export const AUTO_CLOSE_DELAYS = {
-    hour: 60 * 60 * 1000,
-    day: 24 * 60 * 60 * 1000,
-    week: 7 * 24 * 60 * 60 * 1000,
-} as const;
-
-export type AutoCloseDelay = keyof typeof AUTO_CLOSE_DELAYS;
+/** The furthest ahead an auto-close can be scheduled */
+export const MAX_AUTO_CLOSE_DAYS = 90;
 
 export interface TicketQueryParams {
     type?: TicketType;
@@ -53,7 +47,6 @@ export interface ITicket {
     updatedAt: Date;
     snoozedUntil?: Date;
     autoCloseAt?: Date;
-    /** Who scheduled the auto-close. Not selected by default, since tickets are public */
     autoCloseBy?: IUser;
 
     // virtuals

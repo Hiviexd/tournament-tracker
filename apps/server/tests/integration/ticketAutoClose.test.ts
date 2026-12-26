@@ -87,7 +87,7 @@ interface TicketFields {
 }
 
 interface PatchBody {
-    delay?: string | null;
+    hours?: number | string | null;
     isActive?: boolean;
     content?: string;
     isNote?: string;
@@ -114,47 +114,46 @@ function patch(path: string, body: PatchBody) {
 }
 
 describe("scheduling an auto-close", () => {
-    it.each([
-        ["hour", HOUR_MS],
-        ["day", DAY_MS],
-        ["week", 7 * DAY_MS],
-    ])("schedules in a %s", async (delay, ms) => {
+    it.each([1, 24, 3 * 24, 90 * 24])("schedules in %i hours", async (hours) => {
         const ticket = await createTicket();
 
-        const response = await patch(`${ticket.id}/autoClose`, { delay });
+        const response = await patch(`${ticket.id}/autoClose`, { hours });
 
         expect(response.status).toBe(200);
         const saved = await reload(ticket._id);
         expect(saved.isActive).toBe(true);
-        expect(Math.abs(saved.autoCloseAt!.getTime() - Date.now() - ms)).toBeLessThan(5000);
+        expect(Math.abs(saved.autoCloseAt!.getTime() - Date.now() - hours * HOUR_MS)).toBeLessThan(5000);
         expect(String(saved.autoCloseBy)).toBe(committeeId);
     });
 
-    it("cancels with a null delay", async () => {
+    it("cancels with null hours", async () => {
         const ticket = await createTicket(scheduled(HOUR_MS));
 
-        expect((await patch(`${ticket.id}/autoClose`, { delay: null })).status).toBe(200);
+        expect((await patch(`${ticket.id}/autoClose`, { hours: null })).status).toBe(200);
 
         const saved = await reload(ticket._id);
         expect(saved.autoCloseAt).toBeUndefined();
         expect(saved.autoCloseBy).toBeUndefined();
     });
 
-    it.each([{ delay: "month" }, { delay: "toString" }, {}])("rejects %j", async (body) => {
-        const ticket = await createTicket();
-        expect((await patch(`${ticket.id}/autoClose`, body)).status).toBe(400);
-    });
+    it.each([{ hours: 0 }, { hours: -1 }, { hours: 1.5 }, { hours: 90 * 24 + 1 }, { hours: "24" }, {}])(
+        "rejects %j",
+        async (body) => {
+            const ticket = await createTicket();
+            expect((await patch(`${ticket.id}/autoClose`, body)).status).toBe(400);
+        },
+    );
 
     it("rejects closed tickets", async () => {
         const ticket = await createTicket({ isActive: false });
-        expect((await patch(`${ticket.id}/autoClose`, { delay: "day" })).status).toBe(400);
+        expect((await patch(`${ticket.id}/autoClose`, { hours: 24 })).status).toBe(400);
     });
 
     it("is committee-only", async () => {
         sessionUserId = hostId;
         const ticket = await createTicket();
 
-        expect((await patch(`${ticket.id}/autoClose`, { delay: "day" })).ok).toBe(false);
+        expect((await patch(`${ticket.id}/autoClose`, { hours: 24 })).ok).toBe(false);
         expect((await reload(ticket._id)).autoCloseAt).toBeUndefined();
     });
 

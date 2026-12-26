@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import utils from "@tc/utils/client";
 
 // Types
-import { AutoCloseDelay, ITicketCreateResponse, TicketQueryParams, type TicketFormData } from "@tc/types/Ticket";
+import { ITicketCreateResponse, TicketQueryParams, type TicketFormData } from "@tc/types/Ticket";
 import { IMessageFormData } from "@tc/types/Message";
 
 export function useTickets(params?: TicketQueryParams) {
@@ -92,11 +92,11 @@ export function useScheduleAutoClose(ticketId: string) {
 
     return useMutation({
         /** `null` cancels the scheduled close */
-        mutationFn: async (delay: AutoCloseDelay | null) => {
+        mutationFn: async (hours: number | null) => {
             const response = await utils.apiCall({
                 method: "patch",
                 url: `/api/tickets/${ticketId}/autoClose`,
-                data: { delay },
+                data: { hours },
             });
             return utils.handleMutationResponse(response);
         },
