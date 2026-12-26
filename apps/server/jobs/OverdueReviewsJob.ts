@@ -113,16 +113,23 @@ export default class OverdueReviewsJob extends BaseJob {
                 }
 
                 let thirdUser: IUser | null = null;
-                const assignedReviewerIds = (tournament.assignedReviewers ?? []).map((r) => r._id);
 
-                // Tournament committee only: ping a random non-assigned TC member for visibility (not used for contests)
+                // Tournament committee only: ping a random uninvolved TC member for visibility (not used for contests)
                 if (tournament.type === "tournament") {
+                    // Skip current reviewers, removed ones (they may have a conflict of interest), hosts and winners
+                    const excludedIds = [
+                        ...(tournament.assignedReviewers ?? []).map((r) => r._id),
+                        ...(tournament.reviewHistory ?? []).map((entry) => entry.user),
+                        ...(tournament.hosts ?? []),
+                        ...(tournament.winners ?? []),
+                    ];
+
                     const [randomUser]: IUser[] = await User.aggregate([
                         {
                             $match: {
                                 groups: "tc",
                                 isActiveReviewer: true,
-                                _id: { $nin: assignedReviewerIds },
+                                _id: { $nin: excludedIds },
                             },
                         },
                         { $sample: { size: 1 } },

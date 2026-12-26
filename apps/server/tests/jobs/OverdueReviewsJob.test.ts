@@ -209,6 +209,34 @@ describe("OverdueReviewsJob", () => {
             expect(payload.message).toBe("Overdue Tournament Review");
         });
 
+        it("never picks removed reviewers, hosts or winners as the random member", async () => {
+            const a = reviewer("a", "tc");
+            const [removed, host, winner] = [new Types.ObjectId(), new Types.ObjectId(), new Types.ObjectId()];
+            const tournament = {
+                ...fixture({ type: "tournament", assigned: [a] }),
+                reviewHistory: [
+                    { user: removed, action: "initial" },
+                    { user: removed, action: "remove" },
+                ],
+                hosts: [host],
+                winners: [winner],
+            };
+            givenTournaments(tournament);
+
+            await run();
+
+            expect(User.aggregate).toHaveBeenCalledWith([
+                {
+                    $match: {
+                        groups: "tc",
+                        isActiveReviewer: true,
+                        _id: { $nin: [a._id, removed, removed, host, winner] },
+                    },
+                },
+                { $sample: { size: 1 } },
+            ]);
+        });
+
         it("sends without a third user when nobody else is available", async () => {
             givenTournaments(fixture({ type: "tournament", assigned: [reviewer("a", "tc")] }));
             await run();

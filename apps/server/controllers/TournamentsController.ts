@@ -619,16 +619,12 @@ class TournamentsController {
         let mainReviewer: IUser | null = null;
 
         if (assignedReviewersType === "cc") {
-            // assign all of CC
-            if (usersToExclude.length > 0) {
-                const excludeObjectIds = usersToExclude.map((id) => new Types.ObjectId(id));
-                reviewers = await User.find({
-                    groups: { $in: ["cc"] },
-                    _id: { $nin: excludeObjectIds },
-                }).sort("username");
-            } else {
-                reviewers = await User.find({ groups: { $in: ["cc"] } }).sort("username");
-            }
+            // assign all active CC reviewers
+            reviewers = await User.find({
+                groups: { $in: ["cc"] },
+                isActiveReviewer: true,
+                _id: { $nin: usersToExclude.map((id) => new Types.ObjectId(id)) },
+            }).sort("username");
         } else {
             reviewers = await UserService.assignReviewers(assignedReviewersType, usersToExclude);
         }
