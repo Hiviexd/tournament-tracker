@@ -465,6 +465,7 @@ describe("ticket messages", () => {
     it("keeps deleted message refs when saving a populated ticket", async () => {
         const followUpId = await insertMessage("follow-up");
         const ticket = await Ticket.findById(ticketId).populate({ path: "messages", options: WITH_DELETED }).orFail();
+        // SAFETY: the schema stores message refs, so Mongoose accepts an id where IMessage describes the populated form.
         ticket.messages.push(followUpId as never);
         await ticket.save();
 
