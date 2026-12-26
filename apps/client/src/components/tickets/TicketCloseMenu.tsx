@@ -135,6 +135,7 @@ export default function TicketCloseMenu({ ticket, onCloseNow, isClosing }: IProp
                         <Menu.Divider />
                         <Menu.Item
                             color="danger"
+                            mod="color-override"
                             leftSection={<FontAwesomeIcon icon="ban" />}
                             onClick={() => scheduleAutoCloseMutation.mutate(null)}>
                             Cancel auto-close
