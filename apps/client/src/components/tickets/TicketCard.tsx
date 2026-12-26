@@ -12,6 +12,7 @@ import { ITicket } from "@tc/types/Ticket";
 import UserDisplay from "../common/UserDisplay";
 import UserLink from "../common/UserLink";
 import DateBadge from "../common/badges/DateBadge";
+import DueDateBadge from "../common/badges/DueDateBadge";
 import UserGroupBadge from "../common/badges/UserGroupBadge";
 import { cssVars } from "../../themes/cssVars";
 import ReportTypeBadge from "../common/badges/ReportTypeBadge";
@@ -130,6 +131,10 @@ export default function TicketCard({ ticket }: ITicketCardProps) {
                         dangerAge={10}
                         staticColor={!ticket.isActive}
                     />
+
+                    {ticket.isActive && ticket.autoCloseAt && (
+                        <DueDateBadge date={ticket.autoCloseAt} label="Closes" variant="light" />
+                    )}
                 </Group>
             </Stack>
         </Card>

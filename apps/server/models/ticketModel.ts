@@ -13,6 +13,8 @@ const TicketSchema = new Schema(
         targetTournament: { type: Schema.Types.ObjectId, ref: "Tournament" },
         threadId: { type: String },
         snoozedUntil: { type: Date },
+        autoCloseAt: { type: Date },
+        autoCloseBy: { type: Schema.Types.ObjectId, ref: "User", select: false }, // tickets are public, don't expose who scheduled it
 
         // temporary until tournaments model is used
         targetTournamentName: { type: String },

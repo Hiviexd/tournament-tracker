@@ -4,11 +4,13 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 interface IPropTypes {
     date: Date;
+    /** Text before the relative time, e.g. "Due" in 3 days */
+    label?: string;
     variant?: BadgeVariant;
     size?: MantineSize;
 }
 
-export default function DueDateBadge({ date, variant = "filled", size }: IPropTypes) {
+export default function DueDateBadge({ date, label = "Due", variant = "filled", size }: IPropTypes) {
     const getDueDateColor = (): string => {
         const deadline = dayjs(date);
         const now = dayjs();
@@ -20,7 +22,7 @@ export default function DueDateBadge({ date, variant = "filled", size }: IPropTy
     return (
         <Tooltip label={dayjs(date).format("LLL")}>
             <Badge color={getDueDateColor()} variant={variant} size={size}>
-                <FontAwesomeIcon icon="clock" /> Due {dayjs(date).fromNow()}
+                <FontAwesomeIcon icon="clock" /> {label} {dayjs(date).fromNow()}
             </Badge>
         </Tooltip>
     );

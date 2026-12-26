@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import utils from "@tc/utils/client";
 
 // Types
-import { ITicketCreateResponse, TicketQueryParams, type TicketFormData } from "@tc/types/Ticket";
+import { AutoCloseDelay, ITicketCreateResponse, TicketQueryParams, type TicketFormData } from "@tc/types/Ticket";
 import { IMessageFormData } from "@tc/types/Message";
 
 export function useTickets(params?: TicketQueryParams) {
@@ -73,15 +73,36 @@ export function useToggleStatus(ticketId: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async () => {
+        mutationFn: async (isActive: boolean) => {
             const response = await utils.apiCall({
                 method: "patch",
                 url: `/api/tickets/${ticketId}/toggleStatus`,
+                data: { isActive },
             });
             return utils.handleMutationResponse(response);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+        },
+    });
+}
+
+export function useScheduleAutoClose(ticketId: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        /** `null` cancels the scheduled close */
+        mutationFn: async (delay: AutoCloseDelay | null) => {
+            const response = await utils.apiCall({
+                method: "patch",
+                url: `/api/tickets/${ticketId}/autoClose`,
+                data: { delay },
+            });
+            return utils.handleMutationResponse(response);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+            queryClient.invalidateQueries({ queryKey: ["tickets"] });
         },
     });
 }

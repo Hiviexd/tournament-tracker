@@ -44,16 +44,16 @@ export default class DiscordUtils {
         blue: this.parseColor("#008cff"), // createTicket, updateApiKeyScopes, screeningConcluded, createTournamentNote, createUser
         lightBlue: this.parseColor("#83E3FF"), // addTicketNote, noteInfringement, reviewVote(neutral)
         darkPurple: this.parseColor("#721C6F"), // makeVotingPrivate
-        purple: this.parseColor("#8240A8"), // snoozeTicketReminders
+        purple: this.parseColor("#8240A8"), // snoozeTicketReminders, scheduleTicketAutoClose
         lightPurple: this.parseColor("#AA7FF1"), // makeVotingPublic, supportRequestReceived
         darkPink: this.parseColor("#FF40A8"), // onHold
         pink: this.parseColor("#FF8ECC"), //// unused
         lightPink: this.parseColor("#FFB3C4"), //// unused
         white: this.parseColor("#EFEFEF"), // createApiKey, updateWebhookLocation(ticket/tournament), removeAbstention
         brown: this.parseColor("#91582A"), //// unused
-        gray: this.parseColor("#9E9E9E"), // reopenTicket, noBadgeRequested, unarchiveTournament
+        gray: this.parseColor("#9E9E9E"), // reopenTicket, cancelTicketAutoClose, noBadgeRequested, unarchiveTournament
         darkGray: this.parseColor("#424242"), // abstainFromVote
-        black: this.parseColor("#272727"), // closeTicket, archiveTournament
+        black: this.parseColor("#272727"), // closeTicket, autoCloseTicket, archiveTournament
     };
 
     /**

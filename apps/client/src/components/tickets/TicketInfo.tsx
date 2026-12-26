@@ -21,6 +21,7 @@ import UserLink from "../common/UserLink";
 import UserGroupBadge from "../common/badges/UserGroupBadge";
 import { cssVars } from "../../themes/cssVars";
 import DateBadge from "../common/badges/DateBadge";
+import DueDateBadge from "../common/badges/DueDateBadge";
 import UserCard from "../common/UserCard";
 import { IUser } from "@tc/types/User";
 import { useSnoozeTicket, useToggleStatus, useUpdateThreadId } from "../../hooks/useTickets";
@@ -33,6 +34,7 @@ import { useConfirmModal } from "../../hooks/useModals";
 import AlertText from "../common/AlertText";
 import { useMediaQuery } from "@mantine/hooks";
 import ReportEditModal from "./ReportEditModal";
+import TicketCloseMenu from "./TicketCloseMenu";
 
 interface IProps {
     ticket: ITicket;
@@ -78,7 +80,7 @@ export default function TicketInfo({ ticket }: IProps) {
             }))
         )
             return;
-        await toggleStatusMutation.mutateAsync();
+        await toggleStatusMutation.mutateAsync(!ticket.isActive);
     };
 
     const handleSnoozeTicket = async () => {
@@ -151,6 +153,9 @@ export default function TicketInfo({ ticket }: IProps) {
                             </Badge>
                         </Tooltip>
                         <UserGroupBadge group={ticket.assignedGroup} tooltip="top" variant="light" />
+                        {ticket.isActive && ticket.autoCloseAt && (
+                            <DueDateBadge date={ticket.autoCloseAt} label="Closes" variant="light" />
+                        )}
                         <Badge variant="light" color={ticket.isActive ? "success" : "danger"}>
                             {ticket.isActive ? "Active" : "Closed"}
                         </Badge>
@@ -264,14 +269,22 @@ export default function TicketInfo({ ticket }: IProps) {
                             )}
                         </Stack>
                         <Group gap="xs">
-                            <Button
-                                onClick={handleToggleStatus}
-                                loading={toggleStatusMutation.isPending}
-                                color="warning"
-                                variant={ticket.isActive ? "filled" : "outline"}
-                                leftSection={<FontAwesomeIcon icon={ticket.isActive ? "lock" : "lock-open"} />}>
-                                {ticket.isActive ? "Close" : "Reopen"}
-                            </Button>
+                            {ticket.isActive ? (
+                                <TicketCloseMenu
+                                    ticket={ticket}
+                                    onCloseNow={handleToggleStatus}
+                                    isClosing={toggleStatusMutation.isPending}
+                                />
+                            ) : (
+                                <Button
+                                    onClick={handleToggleStatus}
+                                    loading={toggleStatusMutation.isPending}
+                                    color="warning"
+                                    variant="outline"
+                                    leftSection={<FontAwesomeIcon icon="lock-open" />}>
+                                    Reopen
+                                </Button>
+                            )}
                             <Button
                                 onClick={handleSnoozeTicket}
                                 loading={snoozeTicketMutation.isPending}

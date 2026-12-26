@@ -11,6 +11,7 @@ router.post("/create", auth.isLoggedIn, handleUpload, TicketsController.create);
 router.get("/:ticketId", requireScopes(["tickets:read"]), auth.optionalAuth, TicketsController.getTicket);
 router.patch("/:ticketId/sendMessage", auth.isLoggedIn, handleUpload, TicketsController.sendMessage);
 router.patch("/:ticketId/toggleStatus", auth.isLoggedIn, auth.isCommittee, TicketsController.toggleStatus);
+router.patch("/:ticketId/autoClose", auth.isLoggedIn, auth.isCommittee, TicketsController.scheduleAutoClose);
 router.patch("/:ticketId/updateThreadId", auth.isLoggedIn, auth.isCommittee, TicketsController.updateThreadId);
 router.patch("/:ticketId/snooze", auth.isLoggedIn, auth.isCommittee, TicketsController.snoozeTicket);
 router.patch("/:ticketId/edit", auth.isLoggedIn, auth.isCommittee, TicketsController.editReport);

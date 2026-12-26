@@ -16,6 +16,7 @@ import TicketService from "../services/TicketService";
 import capitalize from "lodash/capitalize.js";
 import UploadService from "../services/UploadService";
 import OsuBotService from "../services/OsuBotService";
+import { AUTO_CLOSE_DELAYS, AutoCloseDelay } from "@tc/types/Ticket";
 import { WITH_DELETED, restoreDeleted, softDelete } from "../plugins/softDeletePlugin";
 
 const DEFAULT_POPULATE = [
@@ -360,6 +361,13 @@ class TicketsController {
             ticket.snoozedUntil = undefined;
         }
 
+        // a new message means the conversation is still going, so don't close it
+        const cancelsAutoClose = !!ticket.autoCloseAt && !isNote;
+        if (cancelsAutoClose) {
+            ticket.autoCloseAt = undefined;
+            ticket.autoCloseBy = undefined;
+        }
+
         await ticket.save();
 
         // osu! notification
@@ -425,6 +433,10 @@ class TicketsController {
 
         embed.addField(isNote ? "Note" : "Message", utils.shorten(content, 512));
 
+        if (cancelsAutoClose) {
+            embed.setFooter("🚫 Auto-close cancelled");
+        }
+
         if (newMessage.attachments?.length) {
             const attachmentsField = utils.getAttachmentsField(newMessage.attachments)!;
             embed.addField(attachmentsField.name, attachmentsField.value, attachmentsField.inline);
@@ -448,7 +460,16 @@ class TicketsController {
         const user = res.locals!.user!;
         const ticket = await Ticket.findById(req.params.ticketId).orFail();
 
+        // the page may be outdated (e.g. the ticket was auto-closed since), don't toggle it the wrong way
+        if (utils.isBoolean(req.body.isActive) && req.body.isActive === ticket.isActive) {
+            return res.status(409).json({
+                error: `This ${ticket.type} is already ${ticket.isActive ? "open" : "closed"}. Refresh the page to see its current status.`,
+            });
+        }
+
         ticket.isActive = !ticket.isActive;
+        ticket.autoCloseAt = undefined;
+        ticket.autoCloseBy = undefined;
 
         const eventMessage = new Message({
             author: user._id,
@@ -485,6 +506,57 @@ class TicketsController {
                     ticket.type
                 }s/${ticket._id})`,
             );
+
+        const webhookBuilder = new WebhookBuilder().addEmbed(embed);
+        if (ticket.threadId) {
+            webhookBuilder.setThreadId(ticket.threadId);
+        }
+        await webhookBuilder.send();
+    }
+
+    /** PATCH schedule, reschedule or cancel (`delay: null`) an automatic close */
+    public async scheduleAutoClose(req: Request, res: Response) {
+        const user = res.locals!.user!;
+        const delay: AutoCloseDelay | null = req.body.delay;
+
+        if (delay !== null && !Object.keys(AUTO_CLOSE_DELAYS).includes(delay)) {
+            return res.status(400).json({ error: "Invalid auto-close delay" });
+        }
+
+        const ticket = await Ticket.findById(req.params.ticketId).orFail();
+
+        if (!ticket.isActive) {
+            return res.status(400).json({ error: `This ${ticket.type} is already closed` });
+        }
+
+        const autoCloseAt = delay ? new Date(Date.now() + AUTO_CLOSE_DELAYS[delay]) : undefined;
+        ticket.autoCloseAt = autoCloseAt;
+        ticket.autoCloseBy = autoCloseAt ? user : undefined;
+        await ticket.save();
+
+        res.json({
+            message: autoCloseAt ? `${capitalize(ticket.type)} scheduled to close!` : "Auto-close cancelled!",
+        });
+
+        const action = `${autoCloseAt ? "Scheduled auto-close" : "Cancelled auto-close"} for ${ticket.type}: [**${
+            ticket.title
+        }**](${config.baseUrl}/${ticket.type}s/${ticket._id})`;
+
+        // Logger
+        await LogService.generate(user.id, action, "ticket");
+
+        // Discord
+        const embed = new EmbedBuilder()
+            .setAuthor(DiscordUtils.defaultWebhookAuthor(req.session))
+            .setColor(autoCloseAt ? DiscordUtils.webhookColors.purple : DiscordUtils.webhookColors.gray)
+            .setDescription(action);
+
+        if (autoCloseAt) {
+            embed.addField(
+                "Closes at",
+                `${utils.discordTimestamp(autoCloseAt, "dateTime")} (${utils.discordTimestamp(autoCloseAt, "relative")})`,
+            );
+        }
 
         const webhookBuilder = new WebhookBuilder().addEmbed(embed);
         if (ticket.threadId) {
