@@ -108,10 +108,10 @@
         background-color: var(--mantine-color-primary-11) !important;
     }
 
-    /** 
-    * We need this because the Menu component doesn't support changing the default hover color.
-    * To force-enable custom hover colors, add mod="color-override" (which adds a data-color-override attribute) to the Menu.Item.
-     */
+    /**
+    * Default hover color for Menu items, since the Menu component doesn't support changing it.
+    * Items with a `color` prop keep their own hover color: Mantine only sets these variables when `color` is passed.
+    */
     .mantine-Menu-item {
         text-decoration: none !important;
         transition:
@@ -119,10 +119,8 @@
             color 0.1s ease;
 
         &:hover {
-            &:not([data-color-override]) {
-                background-color: var(--mantine-color-primary-light) !important;
-                color: var(--mantine-color-primary-light-color) !important;
-            }
+            background-color: var(--menu-item-hover, var(--mantine-color-primary-light)) !important;
+            color: var(--menu-item-color, var(--mantine-color-primary-light-color)) !important;
         }
     }
 

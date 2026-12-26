@@ -98,7 +98,6 @@ export default function UserMenu({ user, loginSize = "sm", style }: IProps) {
                             window.location.href = "/";
                         }}
                         color="danger"
-                        mod="color-override"
                         leftSection={<FontAwesomeIcon icon="sign-out-alt" />}>
                         Log Out
                     </Menu.Item>
