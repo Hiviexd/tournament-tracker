@@ -7,6 +7,7 @@ import { ISearchItem, useGlobalSearch, useSearchHistory } from "../../hooks/useG
 import SpotlightAction from "./spotlight/SpotlightAction";
 import { useNavigate } from "react-router-dom";
 import utils from "@tc/utils/client";
+import { capitalize } from "@tc/utils/text";
 import { useAtom } from "jotai";
 import { loggedInUserAtom } from "../../store/atoms";
 
@@ -46,7 +47,7 @@ export default function Spotlight() {
         if (type === "voting") return "Votes";
         if (type === "article") return "Documentation";
         if (type === "news") return "News";
-        return type.charAt(0).toUpperCase() + type.slice(1) + "s";
+        return capitalize(type) + "s";
     };
 
     const getGroupLabel = (type: string) => {
@@ -68,7 +69,7 @@ export default function Spotlight() {
             case "news":
                 return "News";
             default:
-                return type.charAt(0).toUpperCase() + type.slice(1);
+                return capitalize(type);
         }
     };
 

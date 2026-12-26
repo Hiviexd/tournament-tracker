@@ -1,9 +1,25 @@
 import { Request, Response } from "express";
-import { startCase } from "@tc/utils/text";
+import { Types } from "mongoose";
+import utils from "@tc/utils/server";
 import { isString } from "@tc/utils/common";
 import Template from "../models/templateModel";
 import LogService from "../services/LogService";
 import { WITH_DELETED, deletedVisibility, restoreDeleted, softDelete } from "../plugins/softDeletePlugin";
+
+/**
+ * Keeps a category as typed, unless another template already uses it with different capitalization
+ * @param category The category from the request
+ * @param templateId The template being edited, so it can change its own capitalization
+ */
+async function resolveCategory(category: string, templateId?: Types.ObjectId): Promise<string> {
+    const cleaned = category.trim().replace(/\s+/g, " ");
+    const existing = await Template.findOne({
+        category: new RegExp(`^${utils.escapeRegexPattern(cleaned)}$`, "i"),
+        ...(templateId && { _id: { $ne: templateId } }),
+    }).select("category");
+
+    return existing?.category ?? cleaned;
+}
 
 class TemplatesController {
     /** GET all templates */
@@ -34,7 +50,7 @@ class TemplatesController {
         const template = new Template({
             name,
             content,
-            category: startCase(category.toLowerCase()),
+            category: await resolveCategory(category),
         });
 
         await template.save();
@@ -78,7 +94,7 @@ class TemplatesController {
             if (!isString(category) || category.trim().length === 0) {
                 return res.status(400).json({ error: "Category is required" });
             }
-            template.category = startCase(category.toLowerCase().trim());
+            template.category = await resolveCategory(category, template._id);
         }
 
         await template.save();

@@ -9,7 +9,6 @@ import { IResource } from "@tc/types/Resource";
 import { useAtom } from "jotai";
 import { loggedInUserAtom } from "../store/atoms";
 import { useLocalPreference } from "./useLocalPreferences";
-import { isDeepEqual } from "../lib/isDeepEqual";
 
 export interface ISearchItem {
     object: Partial<ITournament | IVoting | ITicket | IArticle | IResource | IRoute>;
@@ -176,8 +175,8 @@ export function useSearchHistory() {
     const [lastSearches, setLastSearches] = useLocalPreference<ISearchItem[]>("lastSearches", []);
 
     const addSearchItem = (item: ISearchItem) => {
-        // Dedupe items
-        const filtered = lastSearches.filter((search) => !isDeepEqual(search, item));
+        // Dedupe items by where they lead, since their data can change between searches
+        const filtered = lastSearches.filter((search) => search.type !== item.type || search.link !== item.link);
 
         // Add the new item at the beginning and limit to 4 items
         const newSearches = [item, ...filtered].slice(0, 4);

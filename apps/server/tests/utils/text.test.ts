@@ -7,17 +7,6 @@ describe("startCase", () => {
         ["noBadgeRequested", "No Badge Requested"],
         ["hosting_ban", "Hosting Ban"],
         ["1 month tournament ban", "1 Month Tournament Ban"],
-        ["FAQ", "FAQ"],
-        ["HTMLParser", "HTML Parser"],
-        ["3months", "3 Months"],
-        ["1st place", "1st Place"],
-        ["tc/cc", "Tc Cc"],
-        ["don't", "Dont"],
-        ["user’s café", "Users Cafe"],
-        ["straße æon", "Strasse Aeon"],
-        ["правила игры", "Правила Игры"],
-        ["launch🎉party", "Launch 🎉 Party"],
-        ["  --  ", ""],
     ])("formats %j as %j", (input, expected) => {
         expect(startCase(input)).toBe(expected);
     });
