@@ -1,16 +1,13 @@
 .tournament-search-option {
+    position: relative;
+    overflow: hidden;
     padding-block: 10px;
 
     &:not(:last-child) {
         margin-bottom: 4px;
     }
-}
 
-.tournament-search-option[data-banner] {
-    position: relative;
-    overflow: hidden;
-
-    &::before {
+    &[data-banner]::before {
         content: "";
         position: absolute;
         inset: 0;
@@ -18,15 +15,28 @@
         background-size: cover;
         background-position: center;
         filter: brightness(0.35);
-        transition: filter 0.15s ease;
     }
 
-    &:hover::before,
-    &[data-combobox-selected]::before {
-        filter: brightness(0.55);
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: var(--mantine-color-primary-light);
+        opacity: 0;
+        transition: opacity 0.1s ease;
+    }
+
+    &:hover,
+    &[data-combobox-selected] {
+        color: var(--mantine-color-primary-light-color) !important;
+
+        &::after {
+            opacity: 1;
+        }
     }
 
     > * {
         position: relative;
+        z-index: 1;
     }
 }
