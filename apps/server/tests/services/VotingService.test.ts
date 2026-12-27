@@ -412,7 +412,7 @@ describe("VotingService required votes", () => {
 });
 
 describe("VotingService.censorVotingForNonCommittee", () => {
-    it("strips sanction post and target user watchlist data", () => {
+    it("strips sanction data and target users", () => {
         // SAFETY: censor only reads toObject(); this fixture is not a mongoose document.
         const publicVoting = VotingService.censorVotingForNonCommittee({
             toObject: () => ({
@@ -427,14 +427,7 @@ describe("VotingService.censorVotingForNonCommittee", () => {
                 attachments: [{}],
                 abstainedUsers: [{}],
                 votes: [{ comment: "secret", author: {} }],
-                targetUsers: [
-                    {
-                        username: "player",
-                        infringements: [{ reason: "watchlist" }],
-                        activeInfringement: { reason: "watchlist" },
-                        latestAction: { reason: "watchlist" },
-                    },
-                ],
+                targetUsers: [{ username: "player" }],
             }),
         } as never);
 
@@ -446,9 +439,6 @@ describe("VotingService.censorVotingForNonCommittee", () => {
         expect(publicVoting.sanctionFollowUpSentAt).toBeUndefined();
         expect(publicVoting.sanctionType).toBeUndefined();
         expect(publicVoting.sanctionAppliedAt).toBeUndefined();
-        expect(publicVoting.targetUsers?.[0]?.infringements).toBeUndefined();
-        expect(publicVoting.targetUsers?.[0]?.activeInfringement).toBeUndefined();
-        expect(publicVoting.targetUsers?.[0]?.latestAction).toBeUndefined();
-        expect(publicVoting.targetUsers?.[0]?.username).toBe("player");
+        expect(publicVoting.targetUsers).toBeUndefined();
     });
 });

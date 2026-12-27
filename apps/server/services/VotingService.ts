@@ -62,6 +62,7 @@ class VotingService {
     public censorVotingForNonCommittee(voting: Document & IVoting) {
         const publicVoting = voting.toObject();
         publicVoting.author = undefined;
+        publicVoting.targetUsers = undefined;
         publicVoting.description = "";
         publicVoting.sanctionPost = undefined;
         publicVoting.sanctionType = undefined;
@@ -83,13 +84,6 @@ class VotingService {
             comment: undefined,
             author: undefined,
         }));
-        if (publicVoting.targetUsers?.length) {
-            for (const targetUser of publicVoting.targetUsers) {
-                targetUser.infringements = undefined;
-                targetUser.activeInfringement = undefined;
-                targetUser.latestAction = undefined;
-            }
-        }
         return publicVoting;
     }
 

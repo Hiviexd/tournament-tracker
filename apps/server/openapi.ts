@@ -398,7 +398,6 @@ List endpoints take a \`page\` query parameter. Page sizes are fixed per endpoin
                     forceFullParticipation: { type: "boolean" },
                     allowNeutralVotes: { type: "boolean" },
                     binaryStrictPassThreshold: { type: "number" },
-                    targetUsers: { type: "array", items: { $ref: "#/components/schemas/UserSummary" } },
                     targetTournament: {
                         $ref: "#/components/schemas/LinkedTournament",
                         description: "Target tournament, if it's on the website (tournament votes only)",

@@ -304,12 +304,13 @@ describe("vote targets", () => {
         expect(status).toBe(200);
         expect((await voteTarget(body.voting._id)).id).toBe(tournament.id);
 
-        await Voting.updateOne({ _id: body.voting._id }, { isActive: false, isPublic: true });
+        await Voting.updateOne({ _id: body.voting._id }, { isActive: false, isPublic: true, targetUsers: [userId] });
         await User.updateOne({ _id: userId }, { groups: ["user"] });
         const publicVote = await (await fetch(`${baseUrl}/votes/${body.voting._id}`)).json();
         expect(publicVote.title).toBe("Some vote");
         expect(publicVote).not.toHaveProperty("targetTournament");
         expect(publicVote).not.toHaveProperty("targetTournamentName");
+        expect(publicVote).not.toHaveProperty("targetUsers");
     });
 
     it("keeps the link on unrelated edits, and replaces or clears it when submitted", async () => {
