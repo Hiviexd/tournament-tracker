@@ -20,6 +20,7 @@ import UserLink from "../common/UserLink";
 import UserGroupBadge from "../common/badges/UserGroupBadge";
 import NotVotedBadge from "../common/badges/NotVotedBadge";
 import VotingTypeBadge from "../common/badges/VotingTypeBadge";
+import VotingSubject from "./VotingSubject";
 
 interface IPropTypes {
     voting: IVoting;
@@ -76,6 +77,7 @@ export default function VotingCard({ voting }: IPropTypes) {
                             </span>
                         )}
                     </Text>
+                    {user?.isCommitteeOrAdmin && <VotingSubject voting={voting} />}
                 </div>
             </Group>
             {/* Badges */}

@@ -36,6 +36,7 @@ const VOTING_POPULATE = [
         },
     },
     { path: "targetUsers", select: "username osuId groups coverUrl country" },
+    LINKED_TOURNAMENT_POPULATE,
     { path: "abstainedUsers", select: "username osuId groups coverUrl country" },
 ];
 
