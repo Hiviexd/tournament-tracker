@@ -1,13 +1,20 @@
 import { useState } from "react";
 import { useForm } from "@mantine/form";
-import { Stack, Select, TextInput, Card, Alert, Group, Button, Box } from "@mantine/core";
+import { Stack, Select, Card, Alert, Group, Button, Box } from "@mantine/core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ITicketFormValues } from "../../pages/TicketCreatePage";
 import MarkdownText from "../common/MarkdownText";
 import UserSearch from "../common/UserSearch";
+import TournamentTargetInput from "../common/TournamentTargetInput";
+import {
+    EMPTY_TOURNAMENT_TARGET,
+    toTournamentTargetPayload,
+    TournamentTarget,
+    tournamentTargetError,
+} from "../common/tournamentTarget";
 import { useNavigate } from "react-router-dom";
 import { useCreateTicket } from "../../hooks/useTickets";
-import utils, { pickStringUnion } from "@tc/utils/client";
+import { pickStringUnion } from "@tc/utils/client";
 import { useFileUpload } from "../../hooks/useFileUpload";
 import { type TicketFormData } from "@tc/types/Ticket";
 import TextLengthIndicator from "../common/TextLengthIndicator";
@@ -25,6 +32,12 @@ const GROUP_OPTIONS = [
 
 const REPORT_TARGET_TYPES = ["user", "tournament"] as const;
 
+const TARGET_RULES = { required: true, requireForumLink: true };
+
+interface IReportFormValues extends ITicketFormValues {
+    target: TournamentTarget;
+}
+
 export default function ReportForm() {
     const navigate = useNavigate();
     const createTicketMutation = useCreateTicket();
@@ -32,15 +45,14 @@ export default function ReportForm() {
     const { files, handleFileChange, error: fileError } = useFileUpload();
     const [user] = useAtom(loggedInUserAtom);
 
-    const form = useForm<ITicketFormValues>({
+    const form = useForm<IReportFormValues>({
         initialValues: {
             title: "",
             message: "",
             type: "report",
             assignedGroup: undefined,
             targetUserId: "",
-            targetTournamentName: "",
-            targetTournamentLink: "",
+            target: EMPTY_TOURNAMENT_TARGET,
             reportType: undefined,
         },
         validate: {
@@ -52,22 +64,7 @@ export default function ReportForm() {
             },
             assignedGroup: (value) => (!value ? "Committee selection is required" : null),
             targetUserId: (value) => (reportType === "user" && !value ? "Target user is required" : null),
-            targetTournamentName: (value, values) => {
-                if (reportType === "tournament") {
-                    if (!value || !value.trim()) return "Tournament name is required";
-                    if (value.length < 5) return "Tournament name must be at least 5 characters";
-                    if (value.length > 120) return "Tournament name cannot exceed 120 characters";
-                    if (value && !values.targetTournamentLink) return "Forum URL is required for tournament reports";
-                }
-                return null;
-            },
-            targetTournamentLink: (value) => {
-                if (reportType === "tournament") {
-                    if (!value) return "Forum URL is required";
-                    if (!utils.isOsuForumLink(value)) return "Invalid osu! forum URL format";
-                }
-                return null;
-            },
+            target: (value) => (reportType === "tournament" ? tournamentTargetError(value, TARGET_RULES) : null),
             reportType: (value: string | null | undefined) => {
                 if (!value || !["user", "tournament"].includes(value)) {
                     return "Report type is required";
@@ -89,8 +86,7 @@ export default function ReportForm() {
             form.setValues({
                 ...form.values,
                 reportType: type,
-                targetTournamentName: "",
-                targetTournamentLink: "",
+                target: EMPTY_TOURNAMENT_TARGET,
             });
         } else if (type === "tournament") {
             form.setValues({
@@ -107,10 +103,12 @@ export default function ReportForm() {
 
         // Remove type from values since we're adding it explicitly
         // eslint-disable-next-line no-unused-vars
-        const { type, reportType, ...restValues } = values;
+        const { type, reportType, target, ...restValues } = values;
+        const fields =
+            reportType === "tournament" ? { ...restValues, ...toTournamentTargetPayload(target) } : restValues;
 
         // Add form fields with null/undefined checks
-        Object.entries(restValues).forEach(([key, value]) => {
+        Object.entries(fields).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== "") {
                 formData.append(key, value.toString());
             }
@@ -197,30 +195,14 @@ You can report either:
                         )}
 
                         {reportType === "tournament" && (
-                            <>
-                                <TextInput
-                                    label={form.values.assignedGroup === "cc" ? "Contest Name" : "Tournament Name"}
-                                    placeholder={
-                                        form.values.assignedGroup === "cc"
-                                            ? "Enter contest name..."
-                                            : "Enter tournament name..."
-                                    }
-                                    {...form.getInputProps("targetTournamentName")}
-                                    withAsterisk
-                                    disabled={!user}
-                                />
-                                <TextInput
-                                    label={
-                                        form.values.assignedGroup === "cc"
-                                            ? "Contest Forum URL"
-                                            : "Tournament Forum URL"
-                                    }
-                                    placeholder="https://osu.ppy.sh/community/forums/topics/..."
-                                    {...form.getInputProps("targetTournamentLink")}
-                                    withAsterisk
-                                    disabled={!user}
-                                />
-                            </>
+                            <TournamentTargetInput
+                                {...TARGET_RULES}
+                                noun={form.values.assignedGroup === "cc" ? "Contest" : "Tournament"}
+                                value={form.values.target}
+                                onChange={(target) => form.setFieldValue("target", target)}
+                                showErrors={!!form.errors.target}
+                                disabled={!user}
+                            />
                         )}
 
                         <Box>

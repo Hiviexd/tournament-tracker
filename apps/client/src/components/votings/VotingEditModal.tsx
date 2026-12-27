@@ -7,7 +7,7 @@ import { OSU_CHAT_MESSAGE_MAX_LENGTH } from "@tc/types/OsuApi";
 import { VOTE_COLORS } from "../../constants";
 import { startCase } from "@tc/utils/text";
 import { clearAutoSavedValue } from "../../hooks/useAutoSave";
-import utils, { isString } from "@tc/utils/client";
+import { isString, pickStringUnion } from "@tc/utils/client";
 
 // Mantine
 import {
@@ -26,12 +26,15 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import AlertText from "../common/AlertText";
 import TextEditor from "../common/TextEditor";
+import TournamentTargetInput from "../common/TournamentTargetInput";
+import { getTournamentTarget, toTournamentTargetPayload, tournamentTargetError } from "../common/tournamentTarget";
 import MultipleUsersInput from "../common/MultipleUsersInput";
 import { useConfirmModal } from "../../hooks/useModals";
 import { useAtom } from "jotai";
 import { loggedInUserAtom } from "../../store/atoms";
+
+const targetRules = (category: string) => ({ required: category === "tournament", requireForumLink: false });
 
 interface IProps {
     voting: IVoting;
@@ -64,8 +67,7 @@ export default function VotingEditModal({ voting, opened, onClose }: IProps) {
             allowNeutralVotes: voting.allowNeutralVotes,
             category: voting.category,
             targetUserIds: voting.targetUsers?.map((user) => user.id) || [],
-            targetTournamentName: voting.targetTournamentName || "",
-            targetTournamentLink: voting.targetTournamentLink || "",
+            target: getTournamentTarget(voting),
             sanctionType: voting.sanctionType || "",
             sanctionPost: voting.sanctionPost || "",
         },
@@ -99,20 +101,8 @@ export default function VotingEditModal({ voting, opened, onClose }: IProps) {
             category: (value) => (!value ? "Category is required" : null),
             targetUserIds: (value, values) =>
                 values.category === "user" && value.length === 0 ? "At least one target user is required" : null,
-            targetTournamentName: (value, values) => {
-                if (values.category === "tournament") {
-                    if (!value || !value.trim()) return "Tournament name is required";
-                    if (value.length < 5) return "Tournament name must be at least 5 characters";
-                    if (value.length > 120) return "Tournament name cannot exceed 120 characters";
-                }
-                return null;
-            },
-            targetTournamentLink: (value, values) => {
-                if (values.category === "tournament" && value && !utils.isValidUrl(value)) {
-                    return "Invalid URL";
-                }
-                return null;
-            },
+            target: (value, values) =>
+                voting.isActive ? null : tournamentTargetError(value, targetRules(values.category)),
             sanctionType: (value) =>
                 voting.isSanctionVote && !voting.sanctionAppliedAt && !value ? "Sanction type is required" : null,
             sanctionPost: (value) => {
@@ -125,9 +115,17 @@ export default function VotingEditModal({ voting, opened, onClose }: IProps) {
         },
     });
 
-    const handleSubmit = async (values) => {
+    const handleSubmit = async (values: typeof form.values) => {
+        const { target, ...fields } = values;
+        // Only sent when changed, since submitting a target replaces the existing link
+        const isTargetChanged = form.isDirty("target") || form.isDirty("category");
+
         try {
-            await updateVotingMutation.mutateAsync(values);
+            await updateVotingMutation.mutateAsync({
+                ...fields,
+                sanctionType: pickStringUnion(fields.sanctionType, SANCTION_BAN_TYPES),
+                ...(isTargetChanged && toTournamentTargetPayload(target)),
+            });
 
             // Clear autosaved content after successful submission
             clearAutoSavedValue(privateDescriptionAutoSaveKey);
@@ -266,6 +264,13 @@ export default function VotingEditModal({ voting, opened, onClose }: IProps) {
                             withAsterisk
                             disabled={voting.isSanctionVote}
                             {...form.getInputProps("category")}
+                            onChange={(category) => {
+                                form.getInputProps("category").onChange(category);
+                                // Other categories can only link to tournaments on the website
+                                if (category !== "tournament") {
+                                    form.setFieldValue("target", { ...form.values.target, isUnlisted: false });
+                                }
+                            }}
                         />
                     )}
 
@@ -289,28 +294,15 @@ export default function VotingEditModal({ voting, opened, onClose }: IProps) {
                         />
                     )}
 
-                    {!voting.isActive && form.values.category === "tournament" && (
-                        <>
-                            <TextInput
-                                label="Tournament Name"
-                                placeholder="Enter tournament name..."
-                                {...form.getInputProps("targetTournamentName")}
-                                withAsterisk
-                            />
-                            <Stack gap="xs">
-                                <TextInput
-                                    label="Tournament Link"
-                                    placeholder="https://..."
-                                    {...form.getInputProps("targetTournamentLink")}
-                                />
-                                {utils.isValidUrl(form.values.targetTournamentLink) &&
-                                    !utils.isOsuForumLink(form.values.targetTournamentLink) && (
-                                        <AlertText type="warning">
-                                            This isn't an osu! forum URL. Ensure this is intentional.
-                                        </AlertText>
-                                    )}
-                            </Stack>
-                        </>
+                    {!voting.isActive && (
+                        <TournamentTargetInput
+                            {...targetRules(form.values.category)}
+                            label={form.values.category === "tournament" ? "Tournament" : "Related Tournament"}
+                            allowUnlisted={form.values.category === "tournament"}
+                            value={form.values.target}
+                            onChange={(target) => form.setFieldValue("target", target)}
+                            showErrors={!!form.errors.target}
+                        />
                     )}
                     <Box>
                         {voting.isActive && (

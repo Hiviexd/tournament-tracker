@@ -1,5 +1,5 @@
 // Base
-import { Card, Group, Stack, Text, Badge, Tooltip, Anchor } from "@mantine/core";
+import { Card, Group, Stack, Text, Badge, Tooltip } from "@mantine/core";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import dayjs from "@tc/utils/dayjs";
@@ -10,6 +10,8 @@ import { ITicket } from "@tc/types/Ticket";
 
 // Components
 import UserDisplay from "../common/UserDisplay";
+import TournamentDisplay from "../common/TournamentDisplay";
+import TargetTournamentLink from "../common/TargetTournamentLink";
 import UserLink from "../common/UserLink";
 import DateBadge from "../common/badges/DateBadge";
 import DueDateBadge from "../common/badges/DueDateBadge";
@@ -23,26 +25,18 @@ interface ITicketCardProps {
 }
 
 export default function TicketCard({ ticket }: ITicketCardProps) {
-    const handleLinkClick = (e: React.MouseEvent) => {
-        e.stopPropagation();
-    };
-
     const renderTarget = () => {
         if (ticket.type === "report") {
             if (ticket.targetUser) {
                 return <UserDisplay user={ticket.targetUser} />;
             }
+            if (ticket.targetTournament) {
+                return <TournamentDisplay tournament={ticket.targetTournament} />;
+            }
             if (ticket.targetTournamentName) {
                 return (
                     <Text fw={700}>
-                        Tournament:{" "}
-                        <Anchor
-                            onClick={handleLinkClick}
-                            href={ticket.targetTournamentLink}
-                            target="_blank"
-                            rel="noopener noreferrer">
-                            {ticket.targetTournamentName}
-                        </Anchor>
+                        Tournament: <TargetTournamentLink item={ticket} />
                     </Text>
                 );
             }
@@ -91,7 +85,7 @@ export default function TicketCard({ ticket }: ITicketCardProps) {
             }>
             <Stack gap="md" justify="space-between" h="100%">
                 <Group justify="space-between" align="flex-start">
-                    <Stack gap="xs">
+                    <Stack gap="xs" w="100%">
                         <TruncatedText lineClamp={2} size="lg" fw={500}>
                             {ticket.title}
                         </TruncatedText>

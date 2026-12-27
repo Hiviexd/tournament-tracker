@@ -1,0 +1,51 @@
+.linked-tournament-card {
+    position: relative;
+    overflow: hidden;
+    width: 360px;
+    max-width: 100%;
+    min-height: 72px;
+    justify-content: center;
+    text-decoration: none !important;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+
+    @media (max-width: 47.99em) {
+        width: 100%;
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: var(--banner);
+        background-size: cover;
+        background-position: center;
+        filter: brightness(0.4);
+        transition: filter 0.2s ease;
+    }
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+
+        &::before {
+            filter: brightness(0.5);
+        }
+    }
+
+    &-content {
+        position: relative;
+        z-index: 1;
+
+        // The name gives way, the badge doesn't
+        > :first-child {
+            min-width: 0;
+        }
+
+        > :last-child {
+            flex-shrink: 0;
+        }
+    }
+}

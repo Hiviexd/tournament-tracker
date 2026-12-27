@@ -9,8 +9,6 @@ export interface ITicketFormValues {
     type: "ticket" | "report";
     assignedGroup?: UserGroup;
     targetUserId?: string;
-    targetTournamentName?: string;
-    targetTournamentLink?: string;
     reportType?: "user" | "tournament";
 }
 

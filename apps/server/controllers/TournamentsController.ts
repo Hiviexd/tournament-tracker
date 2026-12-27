@@ -23,6 +23,7 @@ import sharp from "sharp";
 import archiver from "archiver";
 import axios from "axios";
 import TournamentService from "../services/TournamentService";
+import TournamentLinkService from "../services/TournamentLinkService";
 import LogService from "../services/LogService";
 import NotificationDispatchService from "../services/NotificationDispatchService";
 import { capitalize, startCase } from "@tc/utils/text";
@@ -389,6 +390,12 @@ class TournamentsController {
             page: Number(page),
             pages: Math.ceil(total / DEFAULT_LIMIT),
         });
+    }
+
+    /** GET tournaments to link a report or vote to */
+    public async search(req: Request, res: Response) {
+        const search = utils.isString(req.query.search) ? req.query.search : "";
+        res.json(await TournamentLinkService.search(search));
     }
 
     /** GET tournament */

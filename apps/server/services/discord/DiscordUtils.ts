@@ -1,3 +1,4 @@
+import { IVoting } from "@tc/types/Voting";
 import { IDiscordEmbed, IDiscordAuthor } from "@tc/types/Discord";
 import { Session } from "express-session";
 import { EmbedBuilder } from "./EmbedBuilder";
@@ -120,5 +121,15 @@ export default class DiscordUtils {
             // ¯\_(ツ)_/¯
             console.error(error);
         }
+    }
+
+    /** Markdown link to a report or vote's target tournament: its page on the website, else the submitted link */
+    static formatTargetTournament(
+        target: Pick<IVoting, "targetTournament" | "targetTournamentName" | "targetTournamentLink">,
+    ): string {
+        const { targetTournament, targetTournamentName, targetTournamentLink } = target;
+        const name = `**${targetTournament?.name ?? targetTournamentName}**`;
+        const url = targetTournament ? `${config.baseUrl}/tournaments/${targetTournament._id}` : targetTournamentLink;
+        return url ? `[${name}](${url})` : name;
     }
 }

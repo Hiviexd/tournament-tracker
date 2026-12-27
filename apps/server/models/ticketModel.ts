@@ -10,13 +10,13 @@ const TicketSchema = new Schema(
         messages: [{ type: Schema.Types.ObjectId, ref: "Message" }],
         isActive: { type: Boolean, required: true, default: true },
         targetUser: { type: Schema.Types.ObjectId, ref: "User" },
-        targetTournament: { type: Schema.Types.ObjectId, ref: "Tournament" },
+        targetTournament: { type: Schema.Types.ObjectId, ref: "Tournament", index: true },
         threadId: { type: String },
         snoozedUntil: { type: Date },
         autoCloseAt: { type: Date },
         autoCloseBy: { type: Schema.Types.ObjectId, ref: "User", select: false }, // tickets are public, don't expose who scheduled it
 
-        // temporary until tournaments model is used
+        // as submitted, for tournaments that aren't on the website (LinkTournamentsJob links them once they are)
         targetTournamentName: { type: String },
         targetTournamentLink: { type: String },
     },

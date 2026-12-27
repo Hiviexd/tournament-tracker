@@ -25,6 +25,7 @@ const VotingSchema = new Schema<IVoting>(
         options: [{ type: String, required: true }],
         votes: [{ type: Schema.Types.ObjectId, ref: "Vote" }],
         targetUsers: [{ type: Schema.Types.ObjectId, ref: "User" }],
+        targetTournament: { type: Schema.Types.ObjectId, ref: "Tournament", index: true },
         targetTournamentName: { type: String },
         targetTournamentLink: { type: String },
         requiredVotes: { type: Number, default: 1 },

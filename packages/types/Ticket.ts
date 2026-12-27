@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { UserGroup, IUser } from "./User";
 import { IMessage } from "./Message";
+import { ILinkedTournament } from "./Tournament";
 
 export type TicketType = "ticket" | "report";
 
@@ -40,6 +41,8 @@ export interface ITicket {
     messages: IMessage[];
     isActive: boolean;
     targetUser?: IUser;
+    /** Unset while the tournament isn't on the website, null when it was deleted */
+    targetTournament?: ILinkedTournament | null;
     targetTournamentName?: string;
     targetTournamentLink?: string;
     threadId?: string;

@@ -28,7 +28,7 @@ const IMPORT_MIN_GAP_MS = 2 * 24 * 60 * 60 * 1000;
 const MOST_REPORTED_LIMIT = 10;
 
 const TICKET_FIELDS =
-    "type title isActive createdAt snoozedUntil targetUser targetTournamentName targetTournamentLink messages";
+    "type title isActive createdAt snoozedUntil targetUser targetTournament targetTournamentName targetTournamentLink messages";
 
 const GROUP_BY_TYPE = { tournament: "tc", contest: "cc" } as const satisfies Record<TournamentType, string>;
 
@@ -47,6 +47,7 @@ export interface StatTicket {
     createdAt: Date;
     snoozedUntil?: Date | null;
     targetUser?: Types.ObjectId | null;
+    targetTournament?: Types.ObjectId | null;
     targetTournamentName?: string | null;
     targetTournamentLink?: string | null;
     messages?: (StatMessage | null)[];
@@ -101,16 +102,23 @@ function timingSummary(timings: TicketTiming[], days: (t: TicketTiming) => numbe
     return { ticket: of("ticket"), report: of("report"), all: of() };
 }
 
-/** Groups reports of the same tournament: by forum topic ID, like TournamentService.getRelatedReports, else by name */
+/** Groups reports of the same tournament: by linked tournament, else by forum topic ID, else by name */
 export function reportedTournamentKey(ticket: StatTicket): string | null {
     if (ticket.targetUser) return null;
+    if (ticket.targetTournament) return `tournament:${String(ticket.targetTournament)}`;
     const forumId = ticket.targetTournamentLink ? utils.extractOsuForumId(ticket.targetTournamentLink) : null;
     if (forumId) return `topic:${forumId}`;
     const name = ticket.targetTournamentName?.trim().toLowerCase();
     return name ? `name:${name}` : null;
 }
 
-type ReportedTournament = { key: string; forumId: number | null; name: string; forumUrl: string | null; count: number };
+type ReportedTournament = {
+    key: string;
+    tournamentId: string | null;
+    name: string;
+    forumUrl: string | null;
+    count: number;
+};
 
 export type ComputedTicketStats = Omit<ITicketStatsResponse, "mostReportedUsers" | "mostReportedTournaments"> & {
     mostReportedUsers: { userId: string; count: number }[];
@@ -170,7 +178,7 @@ export function computeTicketStats(
         const count = (reportedTournaments.get(key)?.count ?? 0) + 1;
         reportedTournaments.set(key, {
             key,
-            forumId,
+            tournamentId: t.targetTournament ? String(t.targetTournament) : null,
             name: t.targetTournamentName?.trim() || "Unknown tournament",
             forumUrl: forumId ? (t.targetTournamentLink ?? null) : null,
             count,
@@ -237,14 +245,11 @@ class TicketStatsService {
             .lean<{ _id: Types.ObjectId; username: string; osuId: number }[]>();
         const byId = new Map(users.map((u) => [String(u._id), u]));
 
-        // the website's tournaments for the reported forum topics, any type since reports can name either
-        const forumIds = stats.mostReportedTournaments.flatMap((t) => (t.forumId ? [t.forumId] : []));
-        const tournaments = forumIds.length
-            ? await Tournament.find({ forumUrl: { $regex: `/topics/(${forumIds.join("|")})(\\D|$)` } })
-                  .select("name forumUrl")
-                  .lean<{ _id: Types.ObjectId; name: string; forumUrl: string }[]>()
-            : [];
-        const tournamentByForumId = new Map(tournaments.map((t) => [utils.extractOsuForumId(t.forumUrl), t]));
+        const tournamentIds = stats.mostReportedTournaments.flatMap((t) => (t.tournamentId ? [t.tournamentId] : []));
+        const tournaments = await Tournament.find({ _id: { $in: tournamentIds } })
+            .select("name")
+            .lean<{ _id: Types.ObjectId; name: string }[]>();
+        const tournamentNames = new Map(tournaments.map((t) => [String(t._id), t.name]));
 
         return {
             ...stats,
@@ -252,13 +257,10 @@ class TicketStatsService {
                 const user = byId.get(r.userId);
                 return { ...r, username: user?.username ?? "Unknown user", osuId: user?.osuId ?? 0 };
             }),
-            mostReportedTournaments: stats.mostReportedTournaments.map(({ forumId, ...r }) => {
-                const tournament = forumId ? tournamentByForumId.get(forumId) : undefined;
-                return {
-                    ...r,
-                    name: tournament?.name ?? r.name,
-                    tournamentId: tournament ? String(tournament._id) : null,
-                };
+            mostReportedTournaments: stats.mostReportedTournaments.map((r) => {
+                // a deleted tournament has no page to link to
+                const name = r.tournamentId ? tournamentNames.get(r.tournamentId) : undefined;
+                return { ...r, name: name ?? r.name, tournamentId: name ? r.tournamentId : null };
             }),
         };
     }

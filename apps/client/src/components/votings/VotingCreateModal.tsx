@@ -13,7 +13,7 @@ import { OSU_CHAT_MESSAGE_MAX_LENGTH } from "@tc/types/OsuApi";
 import { VOTE_COLORS, PREDEFINED_OPTIONS, VOTE_PRESETS } from "../../constants";
 import { startCase } from "@tc/utils/text";
 import { useFileUpload } from "../../hooks/useFileUpload";
-import utils, { pickStringUnion, isString } from "@tc/utils/client";
+import { pickStringUnion, isString } from "@tc/utils/client";
 import { clearAutoSavedValue } from "../../hooks/useAutoSave";
 
 //Mantine
@@ -23,12 +23,20 @@ import { useState } from "react";
 import { useForm } from "@mantine/form";
 
 // Components
-import AlertText from "../common/AlertText";
 import MultipleUsersInput from "../common/MultipleUsersInput";
+import TournamentTargetInput from "../common/TournamentTargetInput";
+import {
+    EMPTY_TOURNAMENT_TARGET,
+    toTournamentTargetPayload,
+    TournamentTarget,
+    tournamentTargetError,
+} from "../common/tournamentTarget";
 import FileUploadInput from "../common/FileUploadInput";
 import OptionSearch from "../common/OptionSearch";
 import TextEditor from "../common/TextEditor";
 import { useNavigate } from "react-router";
+
+const targetRules = (category: string) => ({ required: category === "tournament", requireForumLink: false });
 
 interface IProps {
     opened: boolean;
@@ -54,8 +62,7 @@ export default function VotingCreateModal({ opened, onClose }: IProps) {
         options: string[];
         allowNeutralVotes: boolean;
         targetUserIds: string[];
-        targetTournamentName: string;
-        targetTournamentLink: string;
+        target: TournamentTarget;
         forceFullParticipation: boolean;
         binaryStrictPassThreshold: number;
         isSanctionVote: boolean;
@@ -72,8 +79,7 @@ export default function VotingCreateModal({ opened, onClose }: IProps) {
             options: ["Support", "Oppose"],
             allowNeutralVotes: true,
             targetUserIds: [],
-            targetTournamentName: "",
-            targetTournamentLink: "",
+            target: EMPTY_TOURNAMENT_TARGET,
             forceFullParticipation: false,
             binaryStrictPassThreshold: 50,
             isSanctionVote: false,
@@ -99,20 +105,7 @@ export default function VotingCreateModal({ opened, onClose }: IProps) {
             type: (value) => (!value ? "Vote type is required" : null),
             targetUserIds: (value, values) =>
                 values.category === "user" && value.length === 0 ? "At least one target user is required" : null,
-            targetTournamentName: (value, values) => {
-                if (values.category === "tournament") {
-                    if (!value || !value.trim()) return "Tournament name is required";
-                    if (value.length < 5) return "Tournament name must be at least 5 characters";
-                    if (value.length > 120) return "Tournament name cannot exceed 120 characters";
-                }
-                return null;
-            },
-            targetTournamentLink: (value, values) => {
-                if (values.category === "tournament" && value && !utils.isValidUrl(value)) {
-                    return "Invalid URL";
-                }
-                return null;
-            },
+            target: (value, values) => tournamentTargetError(value, targetRules(values.category)),
             sanctionType: (value, values) => (values.isSanctionVote && !value ? "Sanction type is required" : null),
             sanctionPost: (value, values) => {
                 if (!values.isSanctionVote) return null;
@@ -133,8 +126,7 @@ export default function VotingCreateModal({ opened, onClose }: IProps) {
         form.setFieldValue("forceFullParticipation", selectedPreset.forceFullParticipation);
         form.setFieldValue("binaryStrictPassThreshold", selectedPreset.binaryStrictPassThreshold);
         form.setFieldValue("category", "user");
-        form.setFieldValue("targetTournamentName", "");
-        form.setFieldValue("targetTournamentLink", "");
+        form.setFieldValue("target", { ...form.values.target, isUnlisted: false });
         setPreset("tournamentBans");
     };
 
@@ -150,12 +142,12 @@ export default function VotingCreateModal({ opened, onClose }: IProps) {
         setPreset(null);
     };
 
-    const handleSubmit = async (values) => {
+    const handleSubmit = async ({ target, ...values }: typeof form.values) => {
         // SAFETY: FormData is the runtime type; voting fields are appended before submit.
         const formData = new FormData() as VotingFormData;
 
         // Handle arrays and single values differently
-        Object.entries(values).forEach(([key, value]) => {
+        Object.entries({ ...values, ...toTournamentTargetPayload(target) }).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== "") {
                 if (Array.isArray(value)) {
                     // For arrays like assignedGroups and options
@@ -388,6 +380,13 @@ export default function VotingCreateModal({ opened, onClose }: IProps) {
                         withAsterisk
                         disabled={form.values.isSanctionVote}
                         {...form.getInputProps("category")}
+                        onChange={(category) => {
+                            form.getInputProps("category").onChange(category);
+                            // Other categories can only link to tournaments on the website
+                            if (category !== "tournament") {
+                                form.setFieldValue("target", { ...form.values.target, isUnlisted: false });
+                            }
+                        }}
                     />
 
                     {form.values.category === "user" && (
@@ -409,28 +408,15 @@ export default function VotingCreateModal({ opened, onClose }: IProps) {
                         />
                     )}
 
-                    {form.values.category === "tournament" && (
-                        <>
-                            <TextInput
-                                label="Tournament Name"
-                                placeholder="Enter tournament name..."
-                                {...form.getInputProps("targetTournamentName")}
-                                withAsterisk
-                            />
-                            <Stack gap="xs">
-                                <TextInput
-                                    label="Tournament Link"
-                                    placeholder="https://..."
-                                    {...form.getInputProps("targetTournamentLink")}
-                                />
-                                {utils.isValidUrl(form.values.targetTournamentLink) &&
-                                    !utils.isOsuForumLink(form.values.targetTournamentLink) && (
-                                        <AlertText type="warning">
-                                            This isn't an osu! forum URL. Is that intentional?
-                                        </AlertText>
-                                    )}
-                            </Stack>
-                        </>
+                    {form.values.category && (
+                        <TournamentTargetInput
+                            {...targetRules(form.values.category)}
+                            label={form.values.category === "tournament" ? "Tournament" : "Related Tournament"}
+                            allowUnlisted={form.values.category === "tournament"}
+                            value={form.values.target}
+                            onChange={(target) => form.setFieldValue("target", target)}
+                            showErrors={!!form.errors.target}
+                        />
                     )}
 
                     <MultiSelect

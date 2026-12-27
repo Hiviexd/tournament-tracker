@@ -367,6 +367,19 @@ List endpoints take a \`page\` query parameter. Page sizes are fixed per endpoin
                     updatedAt: { type: "string", format: "date-time" },
                 },
             },
+            LinkedTournament: {
+                type: "object",
+                properties: {
+                    _id: { type: "string" },
+                    name: { type: "string" },
+                    type: { $ref: "#/components/schemas/TournamentType" },
+                    modes: { type: "array", items: { $ref: "#/components/schemas/GameMode" } },
+                    forumUrl: { type: "string" },
+                    bannerUrl: { type: "string" },
+                    isActive: { type: "boolean", description: "`false` once archived" },
+                    startDate: { type: "string", format: "date-time" },
+                },
+            },
             Voting: {
                 type: "object",
                 description: "A concluded public vote. Ballots are anonymous.",
@@ -386,6 +399,10 @@ List endpoints take a \`page\` query parameter. Page sizes are fixed per endpoin
                     allowNeutralVotes: { type: "boolean" },
                     binaryStrictPassThreshold: { type: "number" },
                     targetUsers: { type: "array", items: { $ref: "#/components/schemas/UserSummary" } },
+                    targetTournament: {
+                        $ref: "#/components/schemas/LinkedTournament",
+                        description: "Target tournament, if it's on the website (tournament votes only)",
+                    },
                     targetTournamentName: { type: "string" },
                     targetTournamentLink: { type: "string" },
                     isSanctionVote: { type: "boolean" },
@@ -481,6 +498,10 @@ List endpoints take a \`page\` query parameter. Page sizes are fixed per endpoin
                     targetUser: {
                         $ref: "#/components/schemas/UserSummary",
                         description: "Reported user (reports only)",
+                    },
+                    targetTournament: {
+                        $ref: "#/components/schemas/LinkedTournament",
+                        description: "Reported tournament, if it's on the website (reports only)",
                     },
                     targetTournamentName: { type: "string", description: "Reported tournament (reports only)" },
                     targetTournamentLink: { type: "string", description: "Reported tournament (reports only)" },
@@ -1007,7 +1028,8 @@ List endpoints take a \`page\` query parameter. Page sizes are fixed per endpoin
                         name: "targetTournament",
                         in: "query",
                         schema: { type: "string" },
-                        description: "Only applies with `type=report`. Search by reported tournament name.",
+                        description:
+                            "Only applies with `type=report`. Search by reported tournament name, tags or forum post link.",
                     },
                     {
                         name: "assignedGroup",

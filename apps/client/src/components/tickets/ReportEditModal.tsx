@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { useForm } from "@mantine/form";
-import { Modal, Stack, Select, TextInput, Button, Group, LoadingOverlay } from "@mantine/core";
+import { Modal, Stack, Select, Button, Group, LoadingOverlay } from "@mantine/core";
 import { ITicket } from "@tc/types/Ticket";
 import UserSearch from "../common/UserSearch";
+import TournamentTargetInput from "../common/TournamentTargetInput";
+import {
+    EMPTY_TOURNAMENT_TARGET,
+    getTournamentTarget,
+    toTournamentTargetPayload,
+    tournamentTargetError,
+} from "../common/tournamentTarget";
 import { useEditTicket } from "../../hooks/useTickets";
-import utils, { pickStringUnion } from "@tc/utils/client";
+import { pickStringUnion } from "@tc/utils/client";
 
 interface IProps {
     ticket: ITicket;
@@ -14,11 +21,7 @@ interface IProps {
 
 const REPORT_TARGET_TYPES = ["user", "tournament"] as const;
 
-type ReportEditPayload = {
-    targetUserId?: string;
-    targetTournamentName?: string;
-    targetTournamentLink?: string;
-};
+const TARGET_RULES = { required: true, requireForumLink: true };
 
 export default function ReportEditModal({ ticket, opened, onClose }: IProps) {
     const editTicketMutation = useEditTicket(ticket.id);
@@ -27,27 +30,11 @@ export default function ReportEditModal({ ticket, opened, onClose }: IProps) {
     const form = useForm({
         initialValues: {
             targetUserId: ticket.targetUser?.id || "",
-            targetTournamentName: ticket.targetTournamentName || "",
-            targetTournamentLink: ticket.targetTournamentLink || "",
+            target: getTournamentTarget(ticket),
         },
         validate: {
             targetUserId: (value) => (reportType === "user" && !value ? "Target user is required" : null),
-            targetTournamentName: (value, values) => {
-                if (reportType === "tournament") {
-                    if (!value || !value.trim()) return "Tournament name is required";
-                    if (value.length < 5) return "Tournament name must be at least 5 characters";
-                    if (value.length > 120) return "Tournament name cannot exceed 120 characters";
-                    if (value && !values.targetTournamentLink) return "Forum URL is required for tournament reports";
-                }
-                return null;
-            },
-            targetTournamentLink: (value) => {
-                if (reportType === "tournament") {
-                    if (!value) return "Forum URL is required";
-                    if (!utils.isOsuForumLink(value)) return "Invalid osu! forum URL format";
-                }
-                return null;
-            },
+            target: (value) => (reportType === "tournament" ? tournamentTargetError(value, TARGET_RULES) : null),
         },
     });
 
@@ -61,8 +48,7 @@ export default function ReportEditModal({ ticket, opened, onClose }: IProps) {
         if (type === "user") {
             form.setValues({
                 ...form.values,
-                targetTournamentName: "",
-                targetTournamentLink: "",
+                target: EMPTY_TOURNAMENT_TARGET,
             });
         } else if (type === "tournament") {
             form.setValues({
@@ -74,13 +60,10 @@ export default function ReportEditModal({ ticket, opened, onClose }: IProps) {
 
     const handleSubmit = async (values) => {
         try {
-            const payload: ReportEditPayload =
+            const payload =
                 reportType === "user"
                     ? { targetUserId: values.targetUserId }
-                    : {
-                          targetTournamentName: values.targetTournamentName,
-                          targetTournamentLink: values.targetTournamentLink,
-                      };
+                    : toTournamentTargetPayload(values.target);
 
             await editTicketMutation.mutateAsync(payload);
             onClose();
@@ -132,22 +115,13 @@ export default function ReportEditModal({ ticket, opened, onClose }: IProps) {
                     )}
 
                     {reportType === "tournament" && (
-                        <>
-                            <TextInput
-                                label={ticket.assignedGroup === "cc" ? "Contest Name" : "Tournament Name"}
-                                placeholder={
-                                    ticket.assignedGroup === "cc" ? "Enter contest name..." : "Enter tournament name..."
-                                }
-                                {...form.getInputProps("targetTournamentName")}
-                                withAsterisk
-                            />
-                            <TextInput
-                                label={ticket.assignedGroup === "cc" ? "Contest Forum URL" : "Tournament Forum URL"}
-                                placeholder="https://osu.ppy.sh/community/forums/topics/..."
-                                {...form.getInputProps("targetTournamentLink")}
-                                withAsterisk
-                            />
-                        </>
+                        <TournamentTargetInput
+                            {...TARGET_RULES}
+                            noun={ticket.assignedGroup === "cc" ? "Contest" : "Tournament"}
+                            value={form.values.target}
+                            onChange={(target) => form.setFieldValue("target", target)}
+                            showErrors={!!form.errors.target}
+                        />
                     )}
 
                     <Group justify="flex-end">

@@ -13,6 +13,7 @@ const tournamentBadgeUpload = createUploadMiddleware({
 
 tournamentsRouter.get("/", requireScopes(["tournaments:read"]), auth.optionalAuth, TournamentsController.index);
 tournamentsRouter.post("/create", auth.isLoggedIn, auth.isCommittee, TournamentsController.create);
+tournamentsRouter.get("/search", auth.isLoggedIn, TournamentsController.search);
 tournamentsRouter.get(
     "/:tournamentId",
     requireScopes(["tournaments:read"]),

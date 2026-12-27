@@ -148,6 +148,7 @@ export function useEditTicket(ticketId: string) {
     return useMutation({
         mutationFn: async (data: {
             targetUserId?: string;
+            targetTournamentId?: string;
             targetTournamentName?: string;
             targetTournamentLink?: string;
         }) => {

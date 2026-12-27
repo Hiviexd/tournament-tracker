@@ -1,4 +1,5 @@
-import { Stack, Text, Card, Group, Badge, Tooltip } from "@mantine/core";
+import { Stack, Text, Card, Group, Badge } from "@mantine/core";
+import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { IVoting } from "@tc/types/Voting";
 import UserLink from "./UserLink";
@@ -7,10 +8,9 @@ import { TruncatedText } from "./TruncatedText";
 
 interface IProps {
     votings: IVoting[];
-    hideTooltip?: boolean;
 }
 
-export default function VotingsMiniSection({ votings, hideTooltip = false }: IProps) {
+export default function VotingsMiniSection({ votings }: IProps) {
     if (!votings) return null;
 
     return (
@@ -19,11 +19,6 @@ export default function VotingsMiniSection({ votings, hideTooltip = false }: IPr
                 <Text size="sm" fw={500} className="header-border-left">
                     Votes
                 </Text>
-                {!hideTooltip && (
-                    <Tooltip multiline w={232} label="Only shows votes matching the tournament's name or forum URL">
-                        <FontAwesomeIcon icon="exclamation-circle" size="sm" style={{ opacity: 0.6 }} />
-                    </Tooltip>
-                )}
                 <Badge color={votings.length > 0 ? "blue" : "gray"} variant="light" size="sm">
                     {votings.length}
                 </Badge>
@@ -40,10 +35,8 @@ export default function VotingsMiniSection({ votings, hideTooltip = false }: IPr
                         key={voting.id}
                         p="sm"
                         radius="sm"
-                        component="a"
-                        href={`/votes/${voting._id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        component={Link}
+                        to={`/votes/${voting._id}`}
                         className="tournament-voting-card">
                         <Group justify="space-between" align="flex-start" gap="xs">
                             <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>

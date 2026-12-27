@@ -187,13 +187,13 @@ export interface ITicketStatsResponse {
     };
     reportTargets: { user: number; tournament: number };
     mostReportedUsers: { userId: string; username: string; osuId: number; count: number }[];
-    /** Tournament reports grouped by forum topic (or by name when the link has no topic ID) */
+    /** Tournament reports grouped by linked tournament, else by forum topic, else by name */
     mostReportedTournaments: {
         key: string;
-        /** Name from the matching tournament on the website, else from the latest report */
+        /** Name of the linked tournament, else from the latest report */
         name: string;
         forumUrl: string | null;
-        /** The website's tournament with the same forum topic, if any */
+        /** The linked tournament, if any */
         tournamentId: string | null;
         count: number;
     }[];

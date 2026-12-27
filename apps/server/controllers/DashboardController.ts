@@ -1,3 +1,4 @@
+import { LINKED_TOURNAMENT_POPULATE } from "../services/TournamentLinkService";
 import { Request, Response } from "express";
 import Tournament from "../models/tournamentModel";
 import Voting from "../models/votingModel";
@@ -51,6 +52,7 @@ const TICKET_POPULATE = [
         ],
     },
     { path: "targetUser", select: "username osuId groups coverUrl country" },
+    LINKED_TOURNAMENT_POPULATE,
 ];
 
 class DashboardController {

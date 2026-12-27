@@ -14,6 +14,7 @@ import config from "@tc/config";
 import utils from "@tc/utils/server";
 import TicketService from "../services/TicketService";
 import { capitalize } from "@tc/utils/text";
+import TournamentLinkService, { LINKED_TOURNAMENT_POPULATE } from "../services/TournamentLinkService";
 import UploadService from "../services/UploadService";
 import OsuBotService from "../services/OsuBotService";
 import { MAX_AUTO_CLOSE_DAYS } from "@tc/types/Ticket";
@@ -33,6 +34,7 @@ const DEFAULT_POPULATE = [
         ],
     },
     { path: "targetUser", select: "username osuId groups coverUrl country" },
+    LINKED_TOURNAMENT_POPULATE,
 ];
 const DEFAULT_LIMIT = PAGE_SIZES.tickets;
 
@@ -125,7 +127,7 @@ class TicketsController {
                 if (targetUserDoc) query.targetUser = targetUserDoc._id;
             }
             if (targetTournament) {
-                query.targetTournamentName = new RegExp(utils.escapeRegexPattern(targetTournament), "i");
+                query.$and = [await TournamentLinkService.targetFilter(targetTournament)];
             }
         }
         if (assignedGroup) query.assignedGroup = assignedGroup;
@@ -177,8 +179,7 @@ class TicketsController {
     /** POST create ticket */
     public async create(req: Request, res: Response) {
         const author = res.locals!.user!;
-        const { title, message, type, assignedGroup, targetUserId, targetTournamentName, targetTournamentLink } =
-            req.body;
+        const { title, message, type, assignedGroup, targetUserId } = req.body;
         const files = getUploadedFiles(req);
 
         // Rate limiting check - prevent creating multiple tickets/reports of the same type within an hour
@@ -225,23 +226,9 @@ class TicketsController {
                 targetUser = await User.findById(targetUserId).orFail();
                 ticket.targetUser = targetUser;
             } else {
-                if (!targetTournamentName || !targetTournamentLink) {
-                    return res.status(400).json({ error: "Missing target tournament details" });
-                }
-
-                const sanitizedTournamentName: string = targetTournamentName.trim();
-                const sanitizedTournamentLink: string = targetTournamentLink.trim();
-
-                if (sanitizedTournamentName.length < 5 || sanitizedTournamentName.length > 120)
-                    return res.status(400).json({
-                        error: "Tournament name must be between 5 and 120 characters",
-                    });
-
-                if (!utils.isOsuForumLink(sanitizedTournamentLink))
-                    return res.status(400).json({ error: "Invalid tournament forum link" });
-
-                ticket.targetTournamentName = sanitizedTournamentName;
-                ticket.targetTournamentLink = sanitizedTournamentLink;
+                const result = await TournamentLinkService.resolveTarget(req.body, { requireForumLink: true });
+                if ("error" in result) return res.status(400).json({ error: result.error });
+                ticket.set(result.target);
             }
         }
 
@@ -293,7 +280,7 @@ class TicketsController {
                     `[**${ticket.targetUser?.username}**](https://osu.ppy.sh/users/${ticket.targetUser?.osuId})`,
                 );
             } else {
-                embed.addField("Target Tournament", `[**${targetTournamentName}**](${targetTournamentLink})`);
+                embed.addField("Target Tournament", DiscordUtils.formatTargetTournament(ticket));
             }
         }
 
@@ -654,7 +641,7 @@ class TicketsController {
     public async editReport(req: Request, res: Response) {
         const currentUser = res.locals!.user!;
         const { ticketId } = req.params;
-        const { targetUserId, targetTournamentName, targetTournamentLink } = req.body;
+        const { targetUserId, targetTournamentId, targetTournamentName, targetTournamentLink } = req.body;
 
         const ticket = await Ticket.findById(ticketId).populate(DEFAULT_POPULATE).orFail();
 
@@ -670,7 +657,10 @@ class TicketsController {
 
         // Validate that we're editing either user OR tournament, not both
         const isEditingUser = targetUserId !== undefined;
-        const isEditingTournament = targetTournamentName !== undefined || targetTournamentLink !== undefined;
+        const isEditingTournament =
+            targetTournamentId !== undefined ||
+            targetTournamentName !== undefined ||
+            targetTournamentLink !== undefined;
 
         if (isEditingUser && isEditingTournament) {
             return res.status(400).json({ error: "Cannot set both target user and target tournament" });
@@ -685,6 +675,7 @@ class TicketsController {
             const targetUser = await User.findById(targetUserId).orFail();
 
             ticket.targetUser = targetUser;
+            ticket.targetTournament = undefined;
             ticket.targetTournamentName = undefined;
             ticket.targetTournamentLink = undefined;
 
@@ -721,24 +712,11 @@ class TicketsController {
 
         // Handle tournament report
         if (isEditingTournament) {
-            if (!targetTournamentName || !targetTournamentLink) {
-                return res.status(400).json({ error: "Both tournament name and link are required" });
-            }
-
-            const sanitizedTournamentName = targetTournamentName.trim();
-            const sanitizedTournamentLink = targetTournamentLink.trim();
-
-            if (sanitizedTournamentName.length < 3 || sanitizedTournamentName.length > 120) {
-                return res.status(400).json({ error: "Tournament name must be between 3 and 120 characters" });
-            }
-
-            if (!utils.isOsuForumLink(sanitizedTournamentLink)) {
-                return res.status(400).json({ error: "Invalid tournament forum link" });
-            }
+            const result = await TournamentLinkService.resolveTarget(req.body, { requireForumLink: true });
+            if ("error" in result) return res.status(400).json({ error: result.error });
 
             ticket.targetUser = undefined;
-            ticket.targetTournamentName = sanitizedTournamentName;
-            ticket.targetTournamentLink = sanitizedTournamentLink;
+            ticket.set({ targetTournament: undefined, ...result.target });
 
             // update title to change the first word to "Tournament"
             ticket.title = ticket.title.replace(/^[^ ]+/, ticket.assignedGroup === "cc" ? "Contest" : "Tournament");
@@ -748,7 +726,7 @@ class TicketsController {
             // Logger
             await LogService.generate(
                 currentUser.id,
-                `Updated target for report: [**${ticket.title}**](${config.baseUrl}/reports/${ticket._id}) to tournament **${sanitizedTournamentName}**`,
+                `Updated target for report: [**${ticket.title}**](${config.baseUrl}/reports/${ticket._id}) to tournament **${ticket.targetTournamentName}**`,
                 "ticket",
             );
 
@@ -759,7 +737,7 @@ class TicketsController {
                 .setDescription(
                     `Updated target for report: [**${ticket.title}**](${config.baseUrl}/reports/${ticket._id})`,
                 )
-                .addField("New Target Tournament", `[**${sanitizedTournamentName}**](${sanitizedTournamentLink})`);
+                .addField("New Target Tournament", DiscordUtils.formatTargetTournament(ticket));
 
             const webhookBuilder = new WebhookBuilder().addEmbed(embed);
             if (ticket.threadId) {

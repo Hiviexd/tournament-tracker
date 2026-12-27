@@ -129,8 +129,8 @@ export default function UserWatchlistModal({ userId, onClose }: IProps) {
                                 </>
                             ) : (
                                 <>
-                                    <ReportsMiniSection reports={relatedReportsAndVotings?.reports} hideTooltip />
-                                    <VotingsMiniSection votings={relatedReportsAndVotings?.votings} hideTooltip />
+                                    <ReportsMiniSection reports={relatedReportsAndVotings?.reports} />
+                                    <VotingsMiniSection votings={relatedReportsAndVotings?.votings} />
                                 </>
                             )}
                         </SimpleGrid>

@@ -70,6 +70,12 @@ class VotingService {
         publicVoting.sanctionAnnouncementChannelId = undefined;
         publicVoting.sanctionAnnouncementSentCount = undefined;
         publicVoting.sanctionFollowUpSentAt = undefined;
+        // On other votes the tournament is only context for the committee
+        if (publicVoting.category !== "tournament") {
+            publicVoting.targetTournament = undefined;
+            publicVoting.targetTournamentName = undefined;
+            publicVoting.targetTournamentLink = undefined;
+        }
         publicVoting.attachments = [];
         publicVoting.abstainedUsers = [];
         publicVoting.votes = publicVoting.votes.map((vote) => ({

@@ -18,6 +18,7 @@ import LogService from "../services/LogService";
 import utils from "@tc/utils/server";
 import { Request, Response } from "express";
 import UploadService from "../services/UploadService";
+import TournamentLinkService, { LINKED_TOURNAMENT_POPULATE } from "../services/TournamentLinkService";
 import VotingService from "../services/VotingService";
 import { WITH_DELETED, deletedVisibility, restoreDeleted, softDelete } from "../plugins/softDeletePlugin";
 
@@ -35,6 +36,7 @@ const DEFAULT_POPULATE = [
         select: "username osuId groups coverUrl country",
         populate: { path: "infringements" },
     },
+    LINKED_TOURNAMENT_POPULATE,
     { path: "attachments", select: "originalName url size type" },
     { path: "abstainedUsers", select: "username osuId groups coverUrl country" },
 ];
@@ -149,8 +151,7 @@ class VotingsController {
             duration,
             options,
             targetUserIds,
-            targetTournamentName,
-            targetTournamentLink,
+            targetTournamentId,
             type,
             allowNeutralVotes,
             forceFullParticipation,
@@ -224,24 +225,11 @@ class VotingsController {
             voting.targetUsers = loaded.users;
         }
 
-        if (category === "tournament") {
-            if (!targetTournamentName) {
-                return res.status(400).json({ error: "Missing target tournament name" });
-            }
-
-            const sanitizedTournamentName = targetTournamentName.trim();
-
-            if (sanitizedTournamentName.length < 5 || sanitizedTournamentName.length > 120)
-                return res.status(400).json({ error: "Tournament name must be between 5 and 120 characters" });
-
-            voting.targetTournamentName = sanitizedTournamentName;
-
-            if (targetTournamentLink) {
-                const sanitizedTournamentLink = targetTournamentLink.trim();
-                if (!utils.isValidUrl(sanitizedTournamentLink))
-                    return res.status(400).json({ error: "Invalid tournament link" });
-                voting.targetTournamentLink = sanitizedTournamentLink;
-            }
+        // Required for tournament votes, and optional for others where it has to be on the website
+        if (category === "tournament" || targetTournamentId) {
+            const result = await TournamentLinkService.resolveTarget(req.body, { requireForumLink: false });
+            if ("error" in result) return res.status(400).json({ error: result.error });
+            voting.set(result.target);
         }
 
         // Handle file uploads
@@ -297,10 +285,7 @@ class VotingsController {
         }
 
         if (voting.targetTournamentName) {
-            const tournamentValue = voting.targetTournamentLink
-                ? `[**${voting.targetTournamentName}**](${voting.targetTournamentLink})`
-                : `**${voting.targetTournamentName}**`;
-            embed.addField("Target Tournament", tournamentValue);
+            embed.addField("Target Tournament", DiscordUtils.formatTargetTournament(voting));
         }
 
         embed.addField("Description", utils.shorten(voting.description, 1024));
@@ -560,6 +545,7 @@ class VotingsController {
             allowNeutralVotes,
             category,
             targetUserIds,
+            targetTournamentId,
             targetTournamentName,
             targetTournamentLink,
             sanctionType,
@@ -621,6 +607,25 @@ class VotingsController {
 
         if (!voting.isActive) {
             if (category) {
+                const isTargetSubmitted =
+                    targetTournamentId !== undefined ||
+                    targetTournamentName !== undefined ||
+                    targetTournamentLink !== undefined;
+
+                // Left alone unless it's submitted or the category changes, so other edits can't undo a link
+                if (isTargetSubmitted || category !== voting.category) {
+                    voting.set({
+                        targetTournament: undefined,
+                        targetTournamentName: undefined,
+                        targetTournamentLink: undefined,
+                    });
+                    if (category === "tournament" || targetTournamentId) {
+                        const result = await TournamentLinkService.resolveTarget(req.body, { requireForumLink: false });
+                        if ("error" in result) return res.status(400).json({ error: result.error });
+                        voting.set(result.target);
+                    }
+                }
+
                 voting.category = category;
 
                 if (category === "user" && targetUserIdArray.length > 0) {
@@ -629,36 +634,8 @@ class VotingsController {
                         return res.status(400).json({ error: loaded.error });
                     }
                     voting.targetUsers = loaded.users;
-                    voting.targetTournamentName = undefined;
-                    voting.targetTournamentLink = undefined;
-                } else if (category === "tournament") {
-                    if (!targetTournamentName || !String(targetTournamentName).trim()) {
-                        return res.status(400).json({ error: "Missing target tournament name" });
-                    }
-
-                    const sanitizedTournamentName = String(targetTournamentName).trim();
-                    if (sanitizedTournamentName.length < 5 || sanitizedTournamentName.length > 120) {
-                        return res.status(400).json({ error: "Tournament name must be between 5 and 120 characters" });
-                    }
-
-                    voting.targetTournamentName = sanitizedTournamentName;
+                } else if (category === "tournament" || category === "discussion") {
                     voting.targetUsers = [];
-
-                    const sanitizedTournamentLink = utils.isString(targetTournamentLink)
-                        ? targetTournamentLink.trim()
-                        : "";
-                    if (sanitizedTournamentLink) {
-                        if (!utils.isValidUrl(sanitizedTournamentLink)) {
-                            return res.status(400).json({ error: "Invalid tournament link" });
-                        }
-                        voting.targetTournamentLink = sanitizedTournamentLink;
-                    } else {
-                        voting.targetTournamentLink = undefined;
-                    }
-                } else if (category === "discussion") {
-                    voting.targetUsers = [];
-                    voting.targetTournamentName = undefined;
-                    voting.targetTournamentLink = undefined;
                 }
             }
         } else if (voting.isSanctionVote && targetUserIdArray.length > 0) {

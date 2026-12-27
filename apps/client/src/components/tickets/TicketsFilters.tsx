@@ -134,7 +134,7 @@ export default function TicketsFilters({ values, onChange, type }: IProps) {
                                 width="100%"
                             />
                             <TextInput
-                                placeholder="Search by tournament name..."
+                                placeholder="Search by tournament name or forum URL..."
                                 leftSection={<FontAwesomeIcon icon="trophy" />}
                                 value={tournamentInput}
                                 onChange={handleTournamentChange}

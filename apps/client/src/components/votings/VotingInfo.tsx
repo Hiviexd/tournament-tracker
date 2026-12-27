@@ -33,7 +33,6 @@ import {
     ActionIcon,
     Divider,
     Tooltip,
-    Anchor,
     SegmentedControl,
     Box,
     MantineStyleProp,
@@ -51,6 +50,8 @@ import VoteCountBadge from "../common/badges/VoteCountBadge";
 import MarkdownText from "../common/MarkdownText";
 import UserCard from "../common/UserCard";
 import AttachmentDisplay from "../common/AttachmentDisplay";
+import LinkedTournamentCard from "../common/LinkedTournamentCard";
+import TargetTournamentLink from "../common/TargetTournamentLink";
 import UserLink from "../common/UserLink";
 import UserGroupBadge from "../common/badges/UserGroupBadge";
 import NotVotedBadge from "../common/badges/NotVotedBadge";
@@ -449,19 +450,18 @@ export default function VotingInfo({ voting, user, onNavigateBack }: IProps) {
                                 </>
                             )}
                             {voting.targetTournamentName && (
-                                <Text fw={700}>
-                                    Target Tournament:{" "}
-                                    {voting.targetTournamentLink ? (
-                                        <Anchor
-                                            href={voting.targetTournamentLink}
-                                            target="_blank"
-                                            rel="noopener noreferrer">
-                                            {voting.targetTournamentName}
-                                        </Anchor>
+                                <Stack gap="sm">
+                                    <Text size="sm" c="dimmed">
+                                        {voting.isTournamentVote ? "Target Tournament" : "Related Tournament"}
+                                    </Text>
+                                    {voting.targetTournament ? (
+                                        <LinkedTournamentCard tournament={voting.targetTournament} />
                                     ) : (
-                                        voting.targetTournamentName
+                                        <Text fw={700}>
+                                            <TargetTournamentLink item={voting} />
+                                        </Text>
                                     )}
-                                </Text>
+                                </Stack>
                             )}
                             {voting.attachments?.length > 0 && (
                                 <Stack gap="sm">

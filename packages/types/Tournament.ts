@@ -86,6 +86,12 @@ export interface ITournamentExtraLink {
     url: string;
 }
 
+/** What a report or vote exposes of the tournament it's linked to */
+export type ILinkedTournament = Pick<
+    ITournament,
+    "_id" | "id" | "name" | "type" | "modes" | "forumUrl" | "startDate" | "isActive" | "bannerUrl"
+>;
+
 export interface ITournament extends ISoftDeletable {
     _id: Types.ObjectId;
     id: string;

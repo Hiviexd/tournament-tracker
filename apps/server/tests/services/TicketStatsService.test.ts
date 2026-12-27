@@ -132,7 +132,7 @@ describe("computeTicketStats", () => {
         expect(stats.mostReportedTournaments).toEqual([
             {
                 key: "topic:123",
-                forumId: 123,
+                tournamentId: null,
                 name: "Some Cup",
                 forumUrl: "https://osu.ppy.sh/community/forums/topics/123?n=1",
                 count: 2,
@@ -150,9 +150,18 @@ describe("computeTicketStats", () => {
 });
 
 describe("reportedTournamentKey", () => {
-    it("groups by forum topic, falling back to the name", () => {
+    it("groups by linked tournament, then forum topic, then name", () => {
         const report = (overrides: Partial<StatTicket>) => makeTicket("2026-01-01", { type: "report", ...overrides });
 
+        const tournamentId = new Types.ObjectId();
+        expect(
+            reportedTournamentKey(
+                report({
+                    targetTournament: tournamentId,
+                    targetTournamentLink: "https://osu.ppy.sh/community/forums/topics/55",
+                }),
+            ),
+        ).toBe(`tournament:${tournamentId}`);
         expect(
             reportedTournamentKey(report({ targetTournamentLink: "https://osu.ppy.sh/community/forums/topics/55" })),
         ).toBe("topic:55");

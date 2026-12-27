@@ -3,6 +3,7 @@ import { ISoftDeletable } from "./SoftDelete";
 import { UserGroup, IUser } from "./User";
 import { IVote } from "./Vote";
 import { IAttachment } from "./Attachment";
+import { ILinkedTournament } from "./Tournament";
 import { InfringementType } from "./Infringement";
 
 export const SANCTION_BAN_TYPES = [
@@ -89,6 +90,8 @@ export interface IVoting extends ISoftDeletable {
     options: string[];
     votes: IVote[];
     targetUsers?: IUser[];
+    /** Unset while the tournament isn't on the website, null when it was deleted */
+    targetTournament?: ILinkedTournament | null;
     targetTournamentName?: string;
     targetTournamentLink?: string;
     requiredVotes: number;

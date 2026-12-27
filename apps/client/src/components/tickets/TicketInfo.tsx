@@ -17,6 +17,8 @@ import {
 } from "@mantine/core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ITicket } from "@tc/types/Ticket";
+import LinkedTournamentCard from "../common/LinkedTournamentCard";
+import TargetTournamentLink from "../common/TargetTournamentLink";
 import UserLink from "../common/UserLink";
 import UserGroupBadge from "../common/badges/UserGroupBadge";
 import { cssVars } from "../../themes/cssVars";
@@ -179,23 +181,29 @@ export default function TicketInfo({ ticket }: IProps) {
                     </Stack>
                 )}
                 {ticket.targetTournamentName && (
-                    <Group align="center">
-                        <Text fw={700}>
-                            Reported Tournament:{" "}
-                            <Anchor href={ticket.targetTournamentLink} target="_blank" rel="noopener noreferrer">
-                                {ticket.targetTournamentName}
-                            </Anchor>
-                        </Text>
-                        {isEditableReport && (
-                            <ActionIcon
-                                variant="subtle"
-                                onClick={() => setEditModalOpened(true)}
-                                color="info"
-                                title="Edit report target">
-                                <FontAwesomeIcon icon="pen-to-square" />
-                            </ActionIcon>
+                    <Stack gap="xs">
+                        <Group align="center">
+                            <Title order={5}>
+                                Reported {ticket.targetTournament?.type === "contest" ? "Contest" : "Tournament"}
+                            </Title>
+                            {isEditableReport && (
+                                <ActionIcon
+                                    variant="subtle"
+                                    onClick={() => setEditModalOpened(true)}
+                                    color="info"
+                                    title="Edit report target">
+                                    <FontAwesomeIcon icon="pen-to-square" />
+                                </ActionIcon>
+                            )}
+                        </Group>
+                        {ticket.targetTournament ? (
+                            <LinkedTournamentCard tournament={ticket.targetTournament} />
+                        ) : (
+                            <Text fw={700}>
+                                <TargetTournamentLink item={ticket} />
+                            </Text>
                         )}
-                    </Group>
+                    </Stack>
                 )}
                 {user?.isCommittee && (
                     <Stack gap="xs">
