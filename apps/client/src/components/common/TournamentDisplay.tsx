@@ -20,7 +20,7 @@ export default function TournamentDisplay({ tournament }: IProps) {
                     component={Link}
                     to={`/tournaments/${String(tournament._id)}`}
                     onClick={(event) => event.stopPropagation()}
-                    c={tournament.isActive ? "white" : "dimmed"}
+                    c="white"
                     maw="100%">
                     <TruncatedText fw={700}>{tournament.name}</TruncatedText>
                 </Anchor>
