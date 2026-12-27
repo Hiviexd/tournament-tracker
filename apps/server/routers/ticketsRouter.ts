@@ -15,6 +15,7 @@ router.patch("/:ticketId/autoClose", auth.isLoggedIn, auth.isCommittee, TicketsC
 router.patch("/:ticketId/updateThreadId", auth.isLoggedIn, auth.isCommittee, TicketsController.updateThreadId);
 router.patch("/:ticketId/snooze", auth.isLoggedIn, auth.isCommittee, TicketsController.snoozeTicket);
 router.patch("/:ticketId/edit", auth.isLoggedIn, auth.isCommittee, TicketsController.editReport);
+router.patch("/:ticketId/convertToReport", auth.isLoggedIn, auth.isAdmin, TicketsController.convertToReport);
 router.delete("/:ticketId/messages/:messageId/delete", auth.isLoggedIn, auth.isAdmin, TicketsController.deleteMessage);
 router.post("/:ticketId/messages/:messageId/restore", auth.isLoggedIn, auth.isAdmin, TicketsController.restoreMessage);
 

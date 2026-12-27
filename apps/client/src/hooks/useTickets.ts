@@ -142,19 +142,40 @@ export function useSnoozeTicket(ticketId: string) {
     });
 }
 
+interface IReportTargetPayload {
+    targetUserId?: string;
+    targetTournamentId?: string;
+    targetTournamentName?: string;
+    targetTournamentLink?: string;
+}
+
 export function useEditTicket(ticketId: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async (data: {
-            targetUserId?: string;
-            targetTournamentId?: string;
-            targetTournamentName?: string;
-            targetTournamentLink?: string;
-        }) => {
+        mutationFn: async (data: IReportTargetPayload) => {
             const response = await utils.apiCall({
                 method: "patch",
                 url: `/api/tickets/${ticketId}/edit`,
+                data,
+            });
+            return utils.handleMutationResponse(response);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+            queryClient.invalidateQueries({ queryKey: ["tickets"] });
+        },
+    });
+}
+
+export function useConvertToReport(ticketId: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (data: IReportTargetPayload) => {
+            const response = await utils.apiCall({
+                method: "patch",
+                url: `/api/tickets/${ticketId}/convertToReport`,
                 data,
             });
             return utils.handleMutationResponse(response);

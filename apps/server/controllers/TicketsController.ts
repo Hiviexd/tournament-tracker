@@ -46,6 +46,12 @@ function ticketHasMessage(ticket: { messages: { _id?: { toString(): string } }[]
     return ticket.messages.some((message) => String(message._id ?? message) === messageId);
 }
 
+async function generateReportTitle(isUserReport: boolean, assignedGroup: string) {
+    const count = await Ticket.countDocuments({ type: "report" });
+    const reportType = isUserReport ? "User" : assignedGroup === "cc" ? "Contest" : "Tournament";
+    return `${reportType} Report #${PIF_REPORT_COUNT_OFFSET + count + 1}`;
+}
+
 class TicketsController {
     /** GET ticket listing */
     public async index(req: Request, res: Response) {
@@ -208,9 +214,7 @@ class TicketsController {
         let constructedTitle: string = title ? title.trim() : "";
 
         if (type === "report") {
-            const count = await Ticket.countDocuments({ type: "report" });
-            const reportType = targetUserId ? "User" : assignedGroup === "cc" ? "Contest" : "Tournament";
-            constructedTitle = `${reportType} Report #${PIF_REPORT_COUNT_OFFSET + count + 1}`;
+            constructedTitle = await generateReportTitle(!!targetUserId, assignedGroup);
         }
 
         const ticket = new Ticket({
@@ -747,6 +751,59 @@ class TicketsController {
         }
 
         res.json({ message: "Report updated successfully!" });
+    }
+
+    /** PATCH convert a ticket to a report, which makes it private */
+    public async convertToReport(req: Request, res: Response) {
+        const user = res.locals!.user!;
+        const { targetUserId } = req.body;
+
+        const ticket = await Ticket.findById(req.params.ticketId).orFail();
+
+        if (ticket.type === "report") {
+            return res.status(409).json({ error: "This is already a report. Refresh the page to see it." });
+        }
+
+        if (targetUserId) {
+            ticket.targetUser = await User.findById(targetUserId).orFail();
+        } else {
+            const result = await TournamentLinkService.resolveTarget(req.body, { requireForumLink: true });
+            if ("error" in result) return res.status(400).json({ error: result.error });
+            ticket.set(result.target);
+        }
+
+        const ticketTitle = ticket.title;
+        ticket.title = await generateReportTitle(!!targetUserId, ticket.assignedGroup);
+        ticket.type = "report";
+        await ticket.save();
+
+        res.json({ message: "Ticket converted to a report successfully!" });
+
+        const action = `Converted ticket "${ticketTitle}" to a report: [**${ticket.title}**](${config.baseUrl}/reports/${ticket._id})`;
+
+        // Logger
+        await LogService.generate(user.id, action, "ticket");
+
+        // Discord
+        const embed = new EmbedBuilder()
+            .setAuthor(DiscordUtils.defaultWebhookAuthor(req.session))
+            .setColor(DiscordUtils.webhookColors.lightRed)
+            .setDescription(action);
+
+        if (ticket.targetUser) {
+            embed.addField(
+                "Target User",
+                `[**${ticket.targetUser.username}**](https://osu.ppy.sh/users/${ticket.targetUser.osuId})`,
+            );
+        } else {
+            embed.addField("Target Tournament", DiscordUtils.formatTargetTournament(ticket));
+        }
+
+        const webhookBuilder = new WebhookBuilder().addEmbed(embed);
+        if (ticket.threadId) {
+            webhookBuilder.setThreadId(ticket.threadId);
+        }
+        await webhookBuilder.send();
     }
 
     /** DELETE soft-delete a message */

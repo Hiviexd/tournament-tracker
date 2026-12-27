@@ -35,7 +35,7 @@ import CopyActionIcon from "@components/common/buttons/CopyActionIcon";
 import { useConfirmModal } from "../../hooks/useModals";
 import AlertText from "../common/AlertText";
 import { useMediaQuery } from "@mantine/hooks";
-import ReportEditModal from "./ReportEditModal";
+import ReportTargetModal from "./ReportTargetModal";
 import TicketCloseMenu from "./TicketCloseMenu";
 
 interface IProps {
@@ -50,8 +50,9 @@ export default function TicketInfo({ ticket }: IProps) {
 
     const [threadId, setThreadId] = useState(ticket.threadId);
     const [isUpdatingThreadId, setIsUpdatingThreadId] = useState(false);
-    const [editModalOpened, setEditModalOpened] = useState(false);
+    const [targetModalOpened, setTargetModalOpened] = useState(false);
     const isEditableReport = ticket.isReport && !ticket.isActive && user?.isCommitteeOrAdmin;
+    const canConvert = ticket.isTicket && (user?.isAdmin || user?.isDev);
 
     const toggleStatusMutation = useToggleStatus(ticket.id);
     const updateThreadIdMutation = useUpdateThreadId(ticket.id);
@@ -170,7 +171,7 @@ export default function TicketInfo({ ticket }: IProps) {
                             {isEditableReport && (
                                 <ActionIcon
                                     variant="subtle"
-                                    onClick={() => setEditModalOpened(true)}
+                                    onClick={() => setTargetModalOpened(true)}
                                     color="info"
                                     title="Edit report target">
                                     <FontAwesomeIcon icon="pen-to-square" />
@@ -189,7 +190,7 @@ export default function TicketInfo({ ticket }: IProps) {
                             {isEditableReport && (
                                 <ActionIcon
                                     variant="subtle"
-                                    onClick={() => setEditModalOpened(true)}
+                                    onClick={() => setTargetModalOpened(true)}
                                     color="info"
                                     title="Edit report target">
                                     <FontAwesomeIcon icon="pen-to-square" />
@@ -205,112 +206,136 @@ export default function TicketInfo({ ticket }: IProps) {
                         )}
                     </Stack>
                 )}
-                {user?.isCommittee && (
+                {(user?.isCommittee || canConvert) && (
                     <Stack gap="xs">
                         <Divider my="xs" />
-                        <Stack gap="xs">
-                            <Group gap="xs">
-                                <Text size="sm" fw={700}>
-                                    Discord Thread ID:
-                                </Text>
-                                {isUpdatingThreadId ? (
-                                    <FocusTrap active={isUpdatingThreadId}>
-                                        <Input
-                                            placeholder="Thread ID..."
-                                            size="xs"
-                                            value={threadId}
-                                            onChange={(e) => setThreadId(e.target.value)}
-                                            onFocus={(event) => event.target.select()}
-                                        />
-                                    </FocusTrap>
-                                ) : (
-                                    <Text size="sm">
-                                        {ticket.threadId ? (
-                                            <Anchor href={threadLink} target="_blank" rel="noopener noreferrer">
-                                                {ticket.threadId}
-                                            </Anchor>
-                                        ) : (
-                                            <Text c="dimmed">#t-committee</Text>
-                                        )}
+                        {user?.isCommittee && (
+                            <Stack gap="xs">
+                                <Group gap="xs">
+                                    <Text size="sm" fw={700}>
+                                        Discord Thread ID:
                                     </Text>
-                                )}
-                                {isUpdatingThreadId ? (
-                                    <Group gap="xs">
-                                        <ActionIcon
-                                            size="sm"
-                                            variant="subtle"
-                                            color="success"
-                                            onClick={handleUpdateThreadId}
-                                            loading={updateThreadIdMutation.isPending}>
-                                            <FontAwesomeIcon icon="floppy-disk" size="sm" />
-                                        </ActionIcon>
-                                        <ActionIcon
-                                            size="sm"
-                                            variant="subtle"
-                                            color="danger"
-                                            onClick={() => setIsUpdatingThreadId(false)}>
-                                            <FontAwesomeIcon icon="xmark" size="sm" />
-                                        </ActionIcon>
-                                    </Group>
-                                ) : (
-                                    <Group gap="xs">
-                                        <Tooltip label="Update Thread ID">
+                                    {isUpdatingThreadId ? (
+                                        <FocusTrap active={isUpdatingThreadId}>
+                                            <Input
+                                                placeholder="Thread ID..."
+                                                size="xs"
+                                                value={threadId}
+                                                onChange={(e) => setThreadId(e.target.value)}
+                                                onFocus={(event) => event.target.select()}
+                                            />
+                                        </FocusTrap>
+                                    ) : (
+                                        <Text size="sm">
+                                            {ticket.threadId ? (
+                                                <Anchor href={threadLink} target="_blank" rel="noopener noreferrer">
+                                                    {ticket.threadId}
+                                                </Anchor>
+                                            ) : (
+                                                <Text c="dimmed">#t-committee</Text>
+                                            )}
+                                        </Text>
+                                    )}
+                                    {isUpdatingThreadId ? (
+                                        <Group gap="xs">
                                             <ActionIcon
                                                 size="sm"
-                                                color="info"
                                                 variant="subtle"
-                                                onClick={() => setIsUpdatingThreadId(true)}>
-                                                <FontAwesomeIcon icon="pen-to-square" size="sm" />
+                                                color="success"
+                                                onClick={handleUpdateThreadId}
+                                                loading={updateThreadIdMutation.isPending}>
+                                                <FontAwesomeIcon icon="floppy-disk" size="sm" />
                                             </ActionIcon>
-                                        </Tooltip>
-                                        {ticket.threadId && (
-                                            <CopyActionIcon value={threadLink} tooltip="Copy Thread Link" size="sm" />
-                                        )}
-                                    </Group>
+                                            <ActionIcon
+                                                size="sm"
+                                                variant="subtle"
+                                                color="danger"
+                                                onClick={() => setIsUpdatingThreadId(false)}>
+                                                <FontAwesomeIcon icon="xmark" size="sm" />
+                                            </ActionIcon>
+                                        </Group>
+                                    ) : (
+                                        <Group gap="xs">
+                                            <Tooltip label="Update Thread ID">
+                                                <ActionIcon
+                                                    size="sm"
+                                                    color="info"
+                                                    variant="subtle"
+                                                    onClick={() => setIsUpdatingThreadId(true)}>
+                                                    <FontAwesomeIcon icon="pen-to-square" size="sm" />
+                                                </ActionIcon>
+                                            </Tooltip>
+                                            {ticket.threadId && (
+                                                <CopyActionIcon
+                                                    value={threadLink}
+                                                    tooltip="Copy Thread Link"
+                                                    size="sm"
+                                                />
+                                            )}
+                                        </Group>
+                                    )}
+                                </Group>
+                                {!ticket.threadId && (
+                                    <AlertText type="warning">
+                                        Discord thread is not set! Make sure to set it to the thread where the{" "}
+                                        {ticket.type} is being discussed.
+                                    </AlertText>
                                 )}
-                            </Group>
-                            {!ticket.threadId && (
-                                <AlertText type="warning">
-                                    Discord thread is not set! Make sure to set it to the thread where the {ticket.type}{" "}
-                                    is being discussed.
-                                </AlertText>
-                            )}
-                        </Stack>
+                            </Stack>
+                        )}
                         <Group gap="xs">
-                            {ticket.isActive ? (
-                                <TicketCloseMenu
-                                    ticket={ticket}
-                                    onCloseNow={handleToggleStatus}
-                                    isClosing={toggleStatusMutation.isPending}
-                                />
-                            ) : (
+                            {user?.isCommittee && (
+                                <>
+                                    {ticket.isActive ? (
+                                        <TicketCloseMenu
+                                            ticket={ticket}
+                                            onCloseNow={handleToggleStatus}
+                                            isClosing={toggleStatusMutation.isPending}
+                                        />
+                                    ) : (
+                                        <Button
+                                            onClick={handleToggleStatus}
+                                            loading={toggleStatusMutation.isPending}
+                                            color="warning"
+                                            variant="outline"
+                                            leftSection={<FontAwesomeIcon icon="lock-open" />}>
+                                            Reopen
+                                        </Button>
+                                    )}
+                                    <Button
+                                        onClick={handleSnoozeTicket}
+                                        loading={snoozeTicketMutation.isPending}
+                                        color="warning"
+                                        variant="light"
+                                        disabled={ticket.isSnoozed}
+                                        leftSection={<FontAwesomeIcon icon="moon" />}>
+                                        {ticket.isSnoozed
+                                            ? `Snoozed until ${dayjs(ticket.snoozedUntil).format("MMM Do, YYYY")}`
+                                            : "Snooze Reminders"}
+                                    </Button>
+                                </>
+                            )}
+                            {canConvert && (
                                 <Button
-                                    onClick={handleToggleStatus}
-                                    loading={toggleStatusMutation.isPending}
-                                    color="warning"
-                                    variant="outline"
-                                    leftSection={<FontAwesomeIcon icon="lock-open" />}>
-                                    Reopen
+                                    onClick={() => setTargetModalOpened(true)}
+                                    color="danger"
+                                    variant="light"
+                                    leftSection={<FontAwesomeIcon icon="flag" />}>
+                                    Convert to Report
                                 </Button>
                             )}
-                            <Button
-                                onClick={handleSnoozeTicket}
-                                loading={snoozeTicketMutation.isPending}
-                                color="warning"
-                                variant="light"
-                                disabled={ticket.isSnoozed}
-                                leftSection={<FontAwesomeIcon icon="moon" />}>
-                                {ticket.isSnoozed
-                                    ? `Snoozed until ${dayjs(ticket.snoozedUntil).format("MMM Do, YYYY")}`
-                                    : "Snooze Reminders"}
-                            </Button>
                         </Group>
                     </Stack>
                 )}
             </Stack>
 
-            {isEditableReport && (
-                <ReportEditModal ticket={ticket} opened={editModalOpened} onClose={() => setEditModalOpened(false)} />
+            {(isEditableReport || canConvert) && (
+                <ReportTargetModal
+                    key={ticket.type} // start over once converted
+                    ticket={ticket}
+                    opened={targetModalOpened}
+                    onClose={() => setTargetModalOpened(false)}
+                />
             )}
         </Card>
     );
