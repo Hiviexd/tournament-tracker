@@ -37,27 +37,8 @@ env:
     MODE: production
 
 jobs:
-    check-deploy:
-        runs-on: ubuntu-latest
-        outputs:
-            skip: ${{ steps.skip_check.outputs.skip }}
-        steps:
-            - name: Check for --skip-deploy flag
-              id: skip_check
-              env:
-                  GITHUB_EVENT_HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-              run: |
-                  echo "Commit message:"
-                  echo "$GITHUB_EVENT_HEAD_COMMIT_MESSAGE"
-                  if echo "$GITHUB_EVENT_HEAD_COMMIT_MESSAGE" | grep -q -- "--skip-deploy"; then
-                    echo "skip=true" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "skip=false" >> "$GITHUB_OUTPUT"
-                  fi
-
     notify-start:
-        needs: check-deploy
-        if: needs.check-deploy.outputs.skip == 'false'
+        if: ${{ !contains(github.event.head_commit.message, '--skip-deploy') }}
         runs-on: ubuntu-latest
         steps:
             - name: Send Deploy Start Notification
@@ -73,8 +54,7 @@ jobs:
                   color: 0x008cff
 
     build-and-push:
-        needs: [check-deploy, notify-start]
-        if: needs.check-deploy.outputs.skip == 'false'
+        if: ${{ !contains(github.event.head_commit.message, '--skip-deploy') }}
         runs-on: ubuntu-latest
         permissions:
             contents: read
@@ -129,8 +109,7 @@ jobs:
                   cache-to: type=gha,mode=max,scope=${{ matrix.name }}-prod
 
     deploy:
-        needs: [check-deploy, build-and-push]
-        if: needs.check-deploy.outputs.skip == 'false'
+        needs: build-and-push
         runs-on: ubuntu-latest
         environment:
             name: production
@@ -199,8 +178,20 @@ jobs:
                       docker image prune -af
 
                       docker compose -f docker-compose.prod.yml pull server client
-                      docker compose -f docker-compose.prod.yml up -d --remove-orphans --pull always --force-recreate \
-                        server client gateway
+                      # Everything was just pulled, so don't let TC_PULL_POLICY pull it again.
+                      docker compose -f docker-compose.prod.yml up -d --remove-orphans --pull missing --force-recreate \
+                        server client
+
+                      # Reload so nginx resolves the new container addresses without going down.
+                      # git replaces a changed config file, which a running container can't see, so recreate then.
+                      if docker compose -f docker-compose.prod.yml exec -T gateway \
+                        cat /etc/nginx/conf.d/default.conf | cmp -s - docker/nginx.gateway.conf; then
+                        docker compose -f docker-compose.prod.yml up -d --pull missing gateway
+                        docker compose -f docker-compose.prod.yml exec -T gateway nginx -s reload \
+                          || docker compose -f docker-compose.prod.yml restart gateway
+                      else
+                        docker compose -f docker-compose.prod.yml up -d --pull missing --force-recreate gateway
+                      fi
 
                       docker image prune -af
 
@@ -209,7 +200,7 @@ jobs:
                       docker compose -f docker-compose.prod.yml images server client
 
     notify:
-        needs: [check-deploy, build-and-push, deploy]
+        needs: [build-and-push, deploy]
         runs-on: ubuntu-latest
         if: always()
         steps:
@@ -219,19 +210,19 @@ jobs:
                   webhook: ${{ secrets.DISCORD_WEBHOOK }}
                   noprefix: true
                   title: >-
-                      ${{ needs.check-deploy.outputs.skip == 'true' && '⏭️ Deployment Skipped' ||
+                      ${{ needs.build-and-push.result == 'skipped' && '⏭️ Deployment Skipped' ||
                           (needs.deploy.result == 'success' && '✅ Deployment Successful') ||
                           '❌ Deployment Failed' }}
                   description: >-
-                      ${{ needs.check-deploy.outputs.skip == 'true'
+                      ${{ needs.build-and-push.result == 'skipped'
                           && 'Deployment was skipped due to `--skip-deploy` flag in commit message.'
                           || format('- Build: `{0}`\n- Deploy: `{1}`\n- Reason: `{2}`',
                               needs.build-and-push.result,
                               needs.deploy.result,
                               github.event.inputs.reason || github.event.head_commit.message || 'Automated deploy') }}
                   color: >-
-                      ${{ needs.check-deploy.outputs.skip == 'true' && '0xffff00' ||
+                      ${{ needs.build-and-push.result == 'skipped' && '0xffff00' ||
                           (needs.deploy.result == 'success' && '0x1df27d') || '0xff5050' }}
                   content: >-
-                      ${{ needs.deploy.result != 'success' && needs.check-deploy.outputs.skip != 'true'
+                      ${{ needs.deploy.result != 'success' && needs.build-and-push.result != 'skipped'
                           && '⚠️ deploy failed! <@341321481390784512>' || '' }}

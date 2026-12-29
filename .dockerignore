@@ -1,11 +1,12 @@
-# Root .dockerignore for both Dockerfiles (shared context)
 node_modules
 **/node_modules
-dist
+**/dist
+**/*.tsbuildinfo
+.env
+.env.*
+config.json
 .git
 .github
-.monorepo-migration
-.cursor
 .vscode
 backups
 *.log
